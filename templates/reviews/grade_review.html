@@ -1,0 +1,82 @@
+{% extends 'base.html' %}
+{% load reviews_extras %}
+{% block title %}Grade Submission | PMS{% endblock %}
+
+{% block content %}
+<div class="card shadow border-0 mb-4">
+    <div class="card-header bg-success text-white d-flex justify-content-between align-items-center">
+        <h4 class="mb-0"><i class="fas fa-check-circle"></i> Evaluation: {{ role_category|title }}</h4>
+        <div class="badge bg-white text-success shadow-sm">Submission: {{ submission.phase.title }}</div>
+    </div>
+    <div class="card-body">
+        <div class="mb-4">
+            <h6 class="text-muted text-uppercase small fw-bold mb-1">Project Title</h6>
+            <h5 class="text-primary">{{ submission.project.title }}</h5>
+            <p class="small text-muted mb-0">Team: {{ submission.project.team.name }}</p>
+        </div>
+
+        <form method="post">
+            {% csrf_token %}
+
+            {% if is_locked %}
+            <div class="alert alert-warning mb-4">
+                <i class="fas fa-lock"></i> <strong>Evaluation Locked.</strong> Marks for this phase have been published
+                and cannot be modified.
+            </div>
+            {% endif %}
+
+            <div class="table-responsive">
+                <table class="table table-bordered align-middle">
+                    <thead class="bg-light text-center small text-uppercase fw-bold">
+                        <tr>
+                            <th style="min-width: 100px;" rowspan="2">Roll No</th>
+                            <th style="min-width: 150px;" rowspan="2">Student Name</th>
+                            {% for item in criteria %}
+                            <th>{{ item.name }}</th>
+                            {% endfor %}
+                        </tr>
+                        <tr>
+                            {% for item in criteria %}
+                            <th class="text-muted" style="font-size: 0.7rem;">Max: {{ item.max_marks }}</th>
+                            {% endfor %}
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for student in students %}
+                        <tr>
+                            <td class="text-center">
+                                <span class="font-monospace text-muted">{{ student.register_no }}</span>
+                            </td>
+                            <td class="fw-bold ps-3">
+                                {{ student.user.get_full_name|default:student.user.username }}
+                            </td>
+                            {% for item in criteria %}
+                            <td>
+                                {% get_mark existing_marks student.id item.id as current_mark %}
+                                <input type="number" name="marks_{{ student.id }}_{{ item.id }}"
+                                    class="form-control form-control-sm text-center shadow-none border-0 border-bottom rounded-0"
+                                    step="0.5" min="0" max="{{ item.max_marks }}" value="{{ current_mark }}" {% if is_locked %}disabled readonly title="Locked" {% else %}required{% endif %}>
+                            </td>
+                            {% endfor %}
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+
+            <div class="mt-4">
+                <label class="form-label fw-bold small">Overall Feedback</label>
+                <textarea name="overall_feedback" class="form-control shadow-sm" rows="3"
+                    placeholder="Enter comments for the team's submission..." {% if is_locked %}disabled readonly{%endif%}>{{ submission.overall_feedback }}</textarea>
+            </div>
+
+            <div class="d-grid gap-2 d-md-flex justify-content-md-end mt-4">
+                <a href="{% url 'faculty_review_list' %}" class="btn btn-light px-4">Cancel</a>
+                {% if not is_locked %}
+                <button type="submit" class="btn btn-success px-4 shadow-sm border-0">Submit Evaluation</button>
+                {% endif %}
+            </div>
+        </form>
+    </div>
+</div>
+{% endblock %}

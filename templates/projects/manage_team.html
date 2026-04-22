@@ -1,0 +1,105 @@
+{% extends 'base.html' %}
+
+{% block content %}
+<div class="container py-4">
+    <div class="row">
+        <!-- Team Details -->
+        <div class="col-md-7">
+            <div class="card shadow mb-4">
+                <div class="card-header bg-primary text-white d-flex justify-content-between align-items-center">
+                    <h4 class="mb-0"><i class="fas fa-users"></i> Team: {{ team.name }}</h4>
+                    <div class="d-flex align-items-center">
+                        {% if team.project %}
+                        <a href="{% url 'project_discussion' team.project.id %}" class="btn btn-light btn-sm me-2">
+                            <i class="fas fa-comments"></i> Discussion
+                        </a>
+                        {% endif %}
+                        {% if team.is_locked %}
+                        <span class="badge bg-success"><i class="fas fa-lock"></i> Finalized</span>
+                        {% else %}
+                        <span class="badge bg-warning text-dark"><i class="fas fa-clock"></i> Forming ({{
+                            team.members.count }}/{{ team.max_members }})</span>
+                        {% endif %}
+                    </div>
+                </div>
+                <div class="card-body">
+                    <h5>Members:</h5>
+                    <ul class="list-group mb-4">
+                        {% for member in team.members.all %}
+                        <li class="list-group-item d-flex justify-content-between align-items-center">
+                            <div>
+                                <strong>{{ member.user.get_full_name|default:member.user.username }}</strong>
+                                <br>
+                                <small class="text-muted">{{ member.register_no }}</small>
+                            </div>
+                            {% if member == team.leader %}
+                            <span class="badge bg-info">Leader</span>
+                            {% endif %}
+                        </li>
+                        {% endfor %}
+                    </ul>
+
+                    {% if is_leader and not team.is_locked %}
+                    <hr>
+                    <h5>Invite Student:</h5>
+                    <p class="small text-muted">Invite a UG student by their Register Number or Username.</p>
+                    <form action="{% url 'send_team_request' %}" method="post" class="row g-2">
+                        {% csrf_token %}
+                        <div class="col-sm-8">
+                            <input type="text" name="search_query" class="form-control"
+                                placeholder="Register No / Username" required>
+                        </div>
+                        <div class="col-sm-4">
+                            <button type="submit" class="btn btn-success w-100">Send Invite</button>
+                        </div>
+                    </form>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+
+        <!-- Pending Requests (Leader only) -->
+        {% if is_leader %}
+        <div class="col-md-5">
+            <div class="card shadow">
+                <div class="card-header bg-dark text-white">
+                    <h5 class="mb-0"><i class="fas fa-paper-plane"></i> Sent Invitations</h5>
+                </div>
+                <div class="card-body">
+                    {% if requests %}
+                    <div class="table-responsive">
+                        <table class="table table-hover align-middle">
+                            <thead>
+                                <tr>
+                                    <th>Student</th>
+                                    <th>Status</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {% for req in requests %}
+                                <tr>
+                                    <td>
+                                        {{ req.student.user.username }}
+                                        <br><small>{{ req.student.register_no }}</small>
+                                    </td>
+                                    <td>
+                                        <span
+                                            class="badge bg-{% if req.status == 'pending' %}warning{% elif req.status == 'accepted' %}success{% else %}danger{% endif %}">
+                                            {{ req.get_status_display }}
+                                        </span>
+                                    </td>
+                                </tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                    {% else %}
+                    <p class="text-center text-muted my-3">No invites sent yet.</p>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+        {% endif %}
+    </div>
+</div>
+{% endblock %}

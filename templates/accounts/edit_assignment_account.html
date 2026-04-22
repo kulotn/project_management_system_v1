@@ -1,0 +1,62 @@
+{% extends 'base.html' %}
+<!-- templates/accounts/edit_assignment_account.html -->
+
+{% block title %}{{ title }}{% endblock %}
+
+{% block content %}
+<div class="row justify-content-center">
+    <div class="col-lg-8">
+        <div class="card shadow mb-4">
+            <div class="card-header py-3 d-flex justify-content-between align-items-center bg-primary text-white">
+                <h6 class="m-0 font-weight-bold">{{ title }}</h6>
+                <a href="{% url 'setup_hierarchy' %}" class="btn btn-sm btn-light text-primary">
+                    <i class="fas fa-arrow-left"></i> Back to List
+                </a>
+            </div>
+            <div class="card-body">
+                <form method="post">
+                    {% csrf_token %}
+
+                    {% for field in form %}
+                    <div class="mb-3">
+                        <label class="form-label small font-weight-bold text-secondary">{{ field.label }}</label>
+                        {{ field }}
+                        {% if field.errors %}
+                        <div class="text-danger small">
+                            {% for error in field.errors %}{{ error }}{% endfor %}
+                        </div>
+                        {% endif %}
+                        {% if field.help_text %}
+                        <small class="form-text text-muted">{{ field.help_text }}</small>
+                        {% endif %}
+                    </div>
+                    {% endfor %}
+
+                    <div class="d-grid gap-2 mt-4">
+                        <button type="submit" class="btn btn-primary btn-lg">
+                            <i class="fas fa-save"></i> Save Changes
+                        </button>
+                        <a href="{% url 'setup_hierarchy' %}" class="btn btn-outline-secondary">
+                            Cancel
+                        </a>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+
+{% include 'includes/cascading_logic.html' %}
+
+<script>
+    document.addEventListener('DOMContentLoaded', function () {
+        // Determine suffix based on type_code passed from view
+        // Coordinator form uses standard IDs (empty suffix)
+        // Committee form uses '_comm' suffix
+        const typeCode = "{{ type_code }}";
+        const suffix = (typeCode === 'comm') ? '_comm' : '';
+
+        setupCascadingFilters(suffix);
+    });
+</script>
+{% endblock %}

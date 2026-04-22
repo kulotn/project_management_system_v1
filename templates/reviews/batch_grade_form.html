@@ -1,0 +1,168 @@
+{% extends 'base.html' %}
+{% load reviews_extras %}
+{% block title %}Batch Grading - {{ phase.title }} | PMS{% endblock %}
+
+{% block content %}
+<div class="row mb-4">
+    <div class="col-12">
+        <div class="d-flex justify-content-between align-items-center">
+            <div>
+                <h4 class="text-primary"><i class="fas fa-edit"></i> Batch Grading</h4>
+                <div class="text-muted">Phase: <strong>{{ phase.title }}</strong></div>
+            </div>
+
+            <div class="d-flex gap-2">
+                {% if role == 'coordinator' %}
+                {% if is_locked %}
+                <a href="{% url 'publish_marks' phase.id %}" class="btn btn-warning">
+                    <i class="fas fa-unlock"></i> Unpublish & Unlock
+                </a>
+                {% else %}
+                <a href="{% url 'publish_marks' phase.id %}" class="btn btn-success">
+                    <i class="fas fa-check-circle"></i> Publish Marks
+                </a>
+                {% endif %}
+                {% endif %}
+                <a href="{% url 'batch_grade_select' %}" class="btn btn-outline-secondary">
+                    <i class="fas fa-arrow-left"></i> Back
+                </a>
+            </div>
+        </div>
+    </div>
+</div>
+
+{% if messages %}
+{% for message in messages %}
+<div class="alert alert-{{ message.tags }} alert-dismissible fade show">
+    {{ message }}
+    <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+</div>
+{% endfor %}
+{% endif %}
+
+<div class="card shadow-sm border-0">
+    <div class="card-body p-0">
+        {% if is_locked %}
+        <div class="alert alert-warning m-3 border-warning">
+            <i class="fas fa-lock"></i> <strong>Grading Locked.</strong> Marks have been published.
+            {% if role == 'coordinator' %}
+            Click "Unpublish" to enable editing.
+            {% else %}
+            Contact the coordinator to unlock if changes are needed.
+            {% endif %}
+        </div>
+        {% endif %}
+
+        <form method="post" id="gradingForm">
+            {% csrf_token %}
+            <div class="table-responsive" style="max-height: 70vh; overflow-y: auto;">
+                <table class="table table-bordered table-hover mb-0">
+                    <thead class="bg-light sticky-top" style="z-index: 1020;">
+                        <tr>
+                            <th class="align-middle" style="min-width: 150px;">Roll No</th>
+                            <th class="align-middle" style="min-width: 250px;">Student Name</th>
+                            {% for crit in criteria_list %}
+                            <th class="text-center align-middle" style="min-width: 150px;">
+                                <div class="fw-bold">{{ crit.name }}</div>
+                                <div class="badge bg-secondary rounded-pill small">Max: {{ crit.max_marks }}</div>
+                            </th>
+                            {% endfor %}
+                            <th class="align-middle text-center bg-info text-white" style="width: 100px;">Total</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for item in grading_data %}
+                        <tr class="table-primary border-bottom-0">
+                            <td colspan="{{ criteria_list|length|add:3 }}" class="fw-bold py-2 px-3">
+                                <i class="fas fa-users"></i> {{ item.project.team.name }}
+                                <span class="text-muted fw-normal small ms-2">- {{
+                                    item.project.title|truncatechars:50}}</span>
+                            </td>
+                        </tr>
+                        {% for s_row in item.students %}
+                        <tr>
+                            <td class="align-middle">
+                                <div class="font-monospace text-muted">{{ s_row.student.register_no }}</div>
+                            </td>
+                            <td class="align-middle">
+                                <div class="d-flex align-items-center">
+                                    <div class="avatar-sm bg-light rounded-circle text-center me-2"
+                                        style="width: 30px; height: 30px; line-height: 30px;">
+                                        <i class="fas fa-user-graduate text-muted small"></i>
+                                    </div>
+                                    <div class="fw-bold text-dark">
+                                        {{s_row.student.user.get_full_name|default:s_row.student.user.username }}</div>
+                                </div>
+                            </td>
+                            {% for crit in criteria_list %}
+                            <td class="align-middle text-center p-1">
+                                <input type="number" name="marks_{{ s_row.student.id }}_{{ crit.id }}"
+                                    class="form-control form-control-sm text-center marks-input" step="0.01"
+                                    max="{{ crit.max_marks }}" min="0" value="{{ s_row.marks|dict_get:crit.id }}"
+                                    placeholder="-" {% if is_locked %}disabled readonly title="Locked" {% endif %}
+                                    data-student="{{ s_row.student.id }}">
+                            </td>
+                            {% endfor %}
+                            <td class="align-middle text-center fw-bold bg-light" id="total_{{ s_row.student.id }}">
+                                -
+                            </td>
+                        </tr>
+                        {% endfor %}
+                        {% empty %}
+                        <tr>
+                            <td colspan="{{ criteria_list|length|add:3 }}" class="text-center py-5 text-muted">
+                                No assigned projects found for evaluation.
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+
+            {% if not is_locked and grading_data %}
+            <div class="card-footer bg-light sticky-bottom d-flex justify-content-end py-3">
+                <button type="button" class="btn btn-secondary me-2" onclick="window.location.reload()">Reset</button>
+                <button type="submit" class="btn btn-primary px-4"><i class="fas fa-save"></i> Save Marks</button>
+            </div>
+            {% endif %}
+        </form>
+    </div>
+</div>
+
+<script>
+    document.addEventListener('DOMContentLoaded', function () {
+        const calculateTotals = () => {
+            document.querySelectorAll('tr').forEach(row => {
+                const inputs = row.querySelectorAll('.marks-input');
+                let total = 0;
+                let hasValue = false;
+
+                if (inputs.length > 0) {
+                    inputs.forEach(input => {
+                        const val = parseFloat(input.value);
+                        if (!isNaN(val)) {
+                            total += val;
+                            hasValue = true;
+                        }
+                    });
+
+                    const studentId = inputs[0].getAttribute('data-student');
+                    const totalCell = document.getElementById(`total_${studentId}`);
+                    if (totalCell) {
+                        totalCell.textContent = hasValue ? total.toFixed(2) : '-';
+                        totalCell.className = hasValue ? 'align-middle text-center fw-bold text-primary bg-light' : 'align-middle text-center fw-bold text-muted bg-light';
+                    }
+                }
+            });
+        };
+
+        // Initial Calc
+        calculateTotals();
+
+        // Listen for changes
+        document.querySelectorAll('.marks-input').forEach(input => {
+            input.addEventListener('input', calculateTotals);
+        });
+    });
+</script>
+{% endblock %}

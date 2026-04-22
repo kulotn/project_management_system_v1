@@ -1,0 +1,286 @@
+{% extends 'base.html' %}
+{% block title %}Update Faculty Profile | PMS{% endblock %}
+
+{% block content %}
+<div class="container-fluid">
+    <div class="row justify-content-center">
+        <div class="col-lg-10">
+            <div class="card shadow-sm border-0">
+                <div class="card-header bg-info text-white">
+                    <h4 class="mb-0"><i class="fas fa-user-edit"></i> Update Faculty Profile</h4>
+                </div>
+                <div class="card-body p-4">
+                    <form method="post" enctype="multipart/form-data" id="facultyForm">
+                        {% csrf_token %}
+
+                        <!-- Profile Picture Section -->
+                        <div class="text-center mb-4">
+                            {% if user.faculty_profile.profile_pic %}
+                            <img src="{{ user.faculty_profile.profile_pic.url }}" alt="Profile"
+                                class="rounded-circle mb-3 shadow-sm border-3"
+                                style="width: 150px; height: 150px; object-fit: cover;">
+                            {% else %}
+                            <div class="mb-3">
+                                <i class="fas fa-user-circle fa-6x text-secondary"></i>
+                            </div>
+                            {% endif %}
+                            <div class="d-flex justify-content-center">
+                                <div class="col-md-8">
+                                    {{ form.profile_pic }}
+                                    <small class="form-text text-muted d-block mt-2">Upload a professional photo
+                                        (JPG/PNG, Max 5MB).</small>
+                                </div>
+                            </div>
+                        </div>
+
+                        <hr class="my-4">
+
+                        <!-- Personal Information Section -->
+                        <h5 class="text-info mb-3"><i class="fas fa-user-circle"></i> Personal Information</h5>
+
+                        <div class="row">
+                            <div class="col-md-2 mb-3">
+                                <label class="form-label fw-bold">Salutation</label>
+                                {{ form.salutation }}
+                            </div>
+                            <div class="col-md-3 mb-3">
+                                <label class="form-label fw-bold">First Name <span class="text-danger">*</span></label>
+                                <input type="text" class="form-control" value="{{ user.first_name }}" readonly disabled>
+                                <small class="form-text text-muted">Contact admin to change first name</small>
+                            </div>
+                            <div class="col-md-3 mb-3">
+                                <label class="form-label fw-bold">Last Name <span class="text-danger">*</span></label>
+                                <input type="text" class="form-control" value="{{ user.last_name }}" readonly disabled>
+                                <small class="form-text text-muted">Contact admin to change last name</small>
+                            </div>
+                            <div class="col-md-4 mb-3">
+                                <label class="form-label fw-bold">Employee ID</label>
+                                {{ form.emp_id }}
+                            </div>
+                        </div>
+
+                        <div class="row">
+                            <div class="col-md-3 mb-3">
+                                <label class="form-label fw-bold">Gender</label>
+                                {{ form.gender }}
+                            </div>
+                            <div class="col-md-3 mb-3">
+                                <label class="form-label fw-bold">Date of Birth</label>
+                                {{ form.date_of_birth }}
+                            </div>
+                            <div class="col-md-3 mb-3">
+                                <label class="form-label fw-bold">Age</label>
+                                <input type="number" class="form-control" id="id_age_display"
+                                    value="{{ user.faculty_profile.age|default_if_none:'' }}" readonly>
+                                <small class="form-text text-muted">Auto-calculated from DOB</small>
+                            </div>
+                            <div class="col-md-3 mb-3">
+                                <label class="form-label fw-bold">Mobile</label>
+                                {{ form.mobile }}
+                            </div>
+                        </div>
+
+                        <div class="row">
+                            <div class="col-md-6 mb-3">
+                                <label class="form-label fw-bold">Email</label>
+                                <input type="email" class="form-control" value="{{ user.email }}" readonly disabled>
+                                <small class="form-text text-muted">Contact admin to change email</small>
+                            </div>
+                        </div>
+
+                        <div class="mb-3">
+                            <label class="form-label fw-bold">Address</label>
+                            {{ form.address }}
+                        </div>
+
+                        <hr class="my-4">
+
+                        <!-- Professional Information Section -->
+                        <h5 class="text-info mb-3"><i class="fas fa-briefcase"></i> Professional Information</h5>
+
+                        <div class="row">
+                            <div class="col-md-4 mb-3">
+                                <label class="form-label fw-bold">Department</label>
+                                {{ form.department }}
+                            </div>
+                            <div class="col-md-4 mb-3">
+                                <label class="form-label fw-bold">Designation <span class="text-danger">*</span></label>
+                                {{ form.designation }}
+                            </div>
+                            <div class="col-md-4 mb-3" id="designation_other_field" style="display: none;">
+                                <label class="form-label fw-bold">Specify Designation</label>
+                                {{ form.designation_other }}
+                            </div>
+                        </div>
+
+                        <div class="row">
+                            <div class="col-md-4 mb-3">
+                                <label class="form-label fw-bold">Date of Joining</label>
+                                {{ form.date_of_joining }}
+                            </div>
+                            <div class="col-md-4 mb-3">
+                                <label class="form-label fw-bold">Previous Experience (Years)</label>
+                                {{ form.previous_experience_years }}
+                                <small class="form-text text-muted">Years before joining this institution</small>
+                            </div>
+                            <div class="col-md-4 mb-3">
+                                <label class="form-label fw-bold">Total Experience (Years)</label>
+                                <input type="number" class="form-control" id="id_total_exp_display"
+                                    value="{{ user.faculty_profile.total_years_of_experience|default_if_none:'' }}"
+                                    readonly>
+                                <small class="form-text text-muted">Auto-calculated from joining date</small>
+                            </div>
+                        </div>
+
+                        <div class="mb-3">
+                            <label class="form-label fw-bold">Subject Expertise</label>
+                            {{ form.expertise }}
+                            <small class="form-text text-muted">Separate topics with commas. E.g., IoT, Machine
+                                Learning, Web Development, Database Design</small>
+                        </div>
+
+                        <div class="mb-3">
+                            <label class="form-label fw-bold">Max Project Capacity</label>
+                            {{ form.capacity }}
+                            <small class="form-text text-muted">Maximum number of teams/projects you can guide</small>
+                        </div>
+
+                        <hr class="my-4">
+
+                        <!-- Form Actions -->
+                        <div class="d-flex justify-content-between gap-2">
+                            <a href="{% url 'dashboard' %}" class="btn btn-outline-secondary px-4">
+                                <i class="fas fa-times"></i> Cancel
+                            </a>
+                            <button type="submit" class="btn btn-info px-4">
+                                <i class="fas fa-save"></i> Save Changes
+                            </button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+    // Calculate age from DOB
+    function calculateAge() {
+        const dobField = document.getElementById('id_dob'); // Matched with forms.py
+        const ageDisplay = document.getElementById('id_age_display');
+
+        if (!dobField || !dobField.value) return;
+
+        const dob = new Date(dobField.value);
+        const today = new Date();
+        let age = today.getFullYear() - dob.getFullYear();
+        const monthDiff = today.getMonth() - dob.getMonth();
+
+        if (monthDiff < 0 || (monthDiff === 0 && today.getDate() < dob.getDate())) {
+            age--;
+        }
+
+        ageDisplay.value = age;
+    }
+
+    // Calculate experience from joining date
+    function calculateExperience() {
+        const dojField = document.getElementById('id_doj'); // Matched with forms.py
+        const prevExpField = document.getElementById('id_prev_exp'); // Matched with forms.py
+        const totalExpDisplay = document.getElementById('id_total_exp_display');
+
+        if (!dojField || !dojField.value) return;
+
+        const doj = new Date(dojField.value);
+        const today = new Date();
+        let yearsAtInstitution = today.getFullYear() - doj.getFullYear();
+        const monthDiff = today.getMonth() - doj.getMonth();
+
+        if (monthDiff < 0 || (monthDiff === 0 && today.getDate() < doj.getDate())) {
+            yearsAtInstitution--;
+        }
+
+        const prevExp = parseInt(prevExpField.value) || 0;
+        const totalExp = yearsAtInstitution + prevExp;
+
+        totalExpDisplay.value = totalExp;
+    }
+
+    // Toggle designation other field
+    function toggleDesignationOther() {
+        const designationField = document.getElementById('id_designation');
+        const otherField = document.getElementById('designation_other_field');
+        const otherInput = document.getElementById('id_designation_other');
+
+        if (designationField && otherField && otherInput) {
+            if (designationField.value === 'OTHER') {
+                otherField.style.display = 'block';
+                otherInput.required = true;
+            } else {
+                otherField.style.display = 'none';
+                otherInput.required = false;
+            }
+        }
+    }
+
+    // Initialize on page load
+    document.addEventListener('DOMContentLoaded', function () {
+        // Run calculations if values are empty (otherwise backend values take precedence, but we update them anyway to be safe/consistent)
+        calculateAge();
+        calculateExperience();
+        toggleDesignationOther();
+    });
+
+    // Add event listeners with safety checks
+    const dobField = document.getElementById('id_dob');
+    if (dobField) dobField.addEventListener('change', calculateAge);
+
+    const dojField = document.getElementById('id_doj');
+    if (dojField) dojField.addEventListener('change', calculateExperience);
+
+    const prevExpField = document.getElementById('id_prev_exp');
+    if (prevExpField) prevExpField.addEventListener('change', calculateExperience);
+
+    const designationField = document.getElementById('id_designation');
+    if (designationField) designationField.addEventListener('change', toggleDesignationOther);
+</script>
+
+<style>
+    .form-label {
+        margin-bottom: 0.5rem;
+        font-size: 0.95rem;
+    }
+
+    .form-control,
+    .form-select {
+        border-radius: 0.375rem;
+        border: 1px solid #dee2e6;
+        padding: 0.5rem 0.75rem;
+        font-size: 0.95rem;
+    }
+
+    .form-control:focus,
+    .form-select:focus {
+        border-color: #80bdff;
+        box-shadow: 0 0 0 0.2rem rgba(0, 123, 255, 0.25);
+    }
+
+    .card-header {
+        border-bottom: 1px solid #dee2e6;
+        padding: 1.25rem;
+    }
+
+    hr {
+        border: none;
+        border-top: 2px solid #dee2e6;
+    }
+
+    .text-danger {
+        font-weight: bold;
+    }
+
+    .gap-2 {
+        gap: 0.5rem;
+    }
+</style>
+{% endblock %}

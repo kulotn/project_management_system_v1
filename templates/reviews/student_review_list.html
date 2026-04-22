@@ -1,0 +1,184 @@
+{% extends 'base.html' %}
+{% load reviews_extras %}
+{% block title %}My Reviews | PMS{% endblock %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <h2 class="text-primary"><i class="fas fa-clipboard-list"></i> My Project Reviews</h2>
+    <div class="text-muted small">Project: <strong>{{ project.title }}</strong></div>
+</div>
+
+<div class="row">
+    {% for item in review_data %}
+    <div class="col-md-6 mb-4">
+        <div class="card shadow-sm h-100 border-0 border-start border-4 border-info">
+            <div class="card-body">
+                <div class="d-flex justify-content-between align-items-start mb-2">
+                    <h5 class="card-title text-dark fw-bold mb-0">{{ item.phase.title }}</h5>
+                    <span class="badge bg-light text-info border border-info small">Deadline:
+                        {{item.phase.deadline|date:"M, d, Y" }}</span>
+                </div>
+                <p class="card-text text-muted small mb-3">{{ item.phase.description }}</p>
+
+                <hr class="opacity-10">
+
+                {% with data=item.submission %}
+                {% if data %}
+                <div class="p-3 bg-light rounded shadow-sm">
+                    <div class="d-flex justify-content-between align-items-center mb-2">
+                        <span class="text-success small fw-bold"><i class="fas fa-check-circle"></i> Submitted</span>
+                        {% if data.file_url %}
+                        <a href="{{ data.file_url }}" class="btn btn-sm btn-link text-info p-0" target="_blank">View
+                            Submission</a>
+                        {% endif %}
+                    </div>
+
+                    {% if data.total_marks is not None %}
+                    <div class="mt-2 pt-2 border-top">
+                        <div class="d-flex justify-content-between align-items-center">
+                            <span class="text-muted small fw-bold text-uppercase">Total Marks Obtained:</span>
+                            <span class="fs-4 fw-bold text-primary">{{ data.total_marks }}</span>
+                        </div>
+                        <p class="text-muted x-small mt-1 mb-0 fst-italic">* Combined score from Project Guide and
+                            Committee.</p>
+                    </div>
+                    {% else %}
+                    <div class="text-muted small fst-italic mt-2">Evaluation in progress...</div>
+                    {% endif %}
+                </div>
+                {% else %}
+                <div class="d-flex justify-content-between align-items-center p-2">
+                    <span class="text-danger small"><i class="fas fa-clock"></i> Not Submitted</span>
+                    <a href="{% url 'submit_review' item.phase.id %}" class="btn btn-primary btn-sm shadow-sm">
+                        <i class="fas fa-upload"></i> Upload Report
+                    </a>
+                </div>
+                {% endif %}
+                {% endwith %}
+
+                {% if item.submission and item.submission.id %}
+                <div class="mt-3 text-end">
+                    <button class="btn btn-sm btn-outline-info breakdown-btn" data-id="{{ item.submission.id }}">
+                        <i class="fas fa-list-alt"></i> View Marks Breakdown
+                    </button>
+                </div>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+    {% empty %}
+    <div class="col-12 text-center py-5">
+        <i class="fas fa-calendar-times fa-3x text-muted mb-3"></i>
+        <p class="text-muted">No review phases scheduled.</p>
+    </div>
+    {% endfor %}
+</div>
+
+<!-- Breakdown Modal -->
+<div class="modal fade" id="breakdownModal" tabindex="-1">
+    <div class="modal-dialog modal-xl">
+        <div class="modal-content border-0 shadow">
+            <div class="modal-header bg-primary text-white">
+                <h5 class="modal-title font-monospace"><i class="fas fa-search"></i> INDIVIDUAL MARKS BREAKDOWN</h5>
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                <div class="row mb-4">
+                    <div class="col-md-6 border-end">
+                        <label class="text-muted small fw-bold text-uppercase">Project</label>
+                        <h5 id="modalProject" class="text-dark"></h5>
+                    </div>
+                    <div class="col-md-6">
+                        <label class="text-muted small fw-bold text-uppercase">Review Phase</label>
+                        <h5 id="modalPhase" class="text-primary"></h5>
+                    </div>
+                </div>
+                <div id="breakdownContainer"></div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+    document.querySelectorAll('.breakdown-btn').forEach(btn => {
+        btn.addEventListener('click', function () {
+            const subId = this.getAttribute('data-id');
+            fetch(`/reviews/breakdown/${subId}/`)
+                .then(res => res.json())
+                .then(data => {
+                    document.getElementById('modalProject').textContent = data.project;
+                    document.getElementById('modalPhase').textContent = data.phase;
+                    const container = document.getElementById('breakdownContainer');
+                    container.innerHTML = '';
+
+                    // Add Summary Section
+                    if (data.summary) {
+                        const summaryHtml = `
+                        <div class="alert alert-info border-info mb-4 shadow-sm">
+                            <h6 class="alert-heading fw-bold mb-3"><i class="fas fa-calculator"></i> Weighted Score Summary</h6>
+                            <div class="row text-center">
+                                <div class="col-md-4 border-end">
+                                    <div class="text-muted small text-uppercase fw-bold">Guide (Weight: ${data.summary.guide_weightage}%)</div>
+                                    <div class="fs-4 fw-bold text-dark">${data.summary.guide_score}</div>
+                                </div>
+                                <div class="col-md-4 border-end">
+                                    <div class="text-muted small text-uppercase fw-bold">Committee (Weight: ${data.summary.committee_weightage}%)</div>
+                                    <div class="fs-4 fw-bold text-dark">${data.summary.committee_score}</div>
+                                </div>
+                                <div class="col-md-4">
+                                    <div class="text-muted small text-uppercase fw-bold text-primary">Final Total</div>
+                                    <div class="fs-3 fw-bold text-primary">${data.summary.total}</div>
+                                </div>
+                            </div>
+                        </div>
+                        `;
+                        container.innerHTML += summaryHtml;
+                    }
+
+                    data.breakdown.forEach(student => {
+                        let studentHtml = `
+                        <div class="card mb-4 border-0 bg-light shadow-sm">
+                            <div class="card-header bg-white py-2 border-bottom">
+                                <h6 class="mb-0 text-success fw-bold"><i class="fas fa-user-graduate"></i> ${student.name}</h6>
+                            </div>
+                            <div class="card-body p-0">
+                                <table class="table table-sm table-hover mb-0">
+                                    <thead class="small text-uppercase text-muted bg-light">
+                                        <tr>
+                                            <th class="ps-4" style="width: 30%;">Evaluator</th>
+                                            <th>Criterion</th>
+                                            <th class="text-center">Marks</th>
+                                            <th class="text-center">Max</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody>
+                                    `;
+                        student.evaluators.forEach(group => {
+                            group.marks.forEach((m, index) => {
+                                studentHtml += `
+                                <tr>
+                                    <td class="ps-4 text-dark small fw-bold">
+                                        ${index === 0 ? group.evaluator : ''}
+                                    </td>
+                                    <td>${m.criteria}</td>
+                                    <td class="text-center fw-bold text-primary">${m.awarded}</td>
+                                    <td class="text-center text-muted">${m.max}</td>
+                                </tr>
+                                `;
+                            });
+                        });
+                        studentHtml += `</tbody></table></div></div>`;
+                        container.innerHTML += studentHtml;
+                    });
+                    new bootstrap.Modal(document.getElementById('breakdownModal')).show();
+                });
+        });
+    });
+</script>
+
+<style>
+    .x-small {
+        font-size: 0.75rem;
+    }
+</style>
+{% endblock %}

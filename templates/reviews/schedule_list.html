@@ -1,0 +1,315 @@
+{% extends 'base.html' %}
+{% block title %}Schedule Reviews | PMS{% endblock %}
+
+{% block content %}
+<div class="row">
+    {% if request.active_role == 'coordinator' %}
+    <div class="col-md-4">
+        <div class="card shadow border-0">
+            <div class="card-header bg-primary text-white">
+                <h5 class="mb-0"><i class="fas fa-calendar-plus"></i> Schedule New Review</h5>
+            </div>
+            <div class="card-body">
+                <form method="post">
+                    {% csrf_token %}
+                    {% if form.errors %}
+                    <div class="alert alert-danger small">
+                        Please correct the errors below.
+                        {{ form.non_field_errors }}
+                    </div>
+                    {% endif %}
+                    <div class="mb-3">
+                        <label class="form-label small fw-bold">Phase Title</label>
+                        {{ form.title }}
+                        <small class="text-danger">{{ form.title.errors }}</small>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label small fw-bold">Description</label>
+                        {{ form.description }}
+                    </div>
+                    <div class="row">
+                        <div class="col-md-6 mb-3">
+                            <label class="form-label small fw-bold">Program</label>
+                            {{ form.program }}
+                        </div>
+                        <div class="col-md-6 mb-3">
+                            <label class="form-label small fw-bold">Study Mode</label>
+                            {{ form.study_mode }}
+                        </div>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label small fw-bold">Degree (Optional)</label>
+                        {{ form.degree }}
+                    </div>
+                    <div class="row">
+                        <div class="col-md-6 mb-3">
+                            <label class="form-label small fw-bold">Batch (Year)</label>
+                            {{ form.batch }}
+                        </div>
+                        <div class="col-md-6 mb-3">
+                            <label class="form-label small fw-bold">Section (Optional)</label>
+                            {{ form.section }}
+                        </div>
+                    </div>
+                    <div class="row">
+                        <div class="col-md-6 mb-3">
+                            <label class="form-label small fw-bold">Department</label>
+                            {{ form.department }}
+                        </div>
+                        <div class="col-md-6 mb-3">
+                            <label class="form-label small fw-bold">Branch</label>
+                            {{ form.branch }}
+                        </div>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label small fw-bold">Deadline</label>
+                        {{ form.deadline }}
+                    </div>
+                    <div class="row">
+                        <div class="col-6 mb-3">
+                            <label class="form-label small fw-bold">Guide Weightage (%)</label>
+                            {{ form.guide_weightage }}
+                        </div>
+                        <div class="col-6 mb-3">
+                            <label class="form-label small fw-bold">Committee Weightage (%)</label>
+                            {{ form.committee_weightage }}
+                        </div>
+                    </div>
+                    <div class="form-check mb-3">
+                        {{ form.is_active }}
+                        <label class="form-check-label small fw-bold">Is Active?</label>
+                    </div>
+                    <div class="d-grid">
+                        <button type="submit" class="btn btn-primary shadow-sm">Create Phase</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+    {% endif %}
+    <div class="{% if request.active_role == 'coordinator' %}col-md-8{% else %}col-md-12{% endif %}">
+        <div class="card shadow border-0">
+            <div class="card-header bg-white">
+                <h5 class="mb-0 text-primary fw-bold"><i class="fas fa-history"></i> Scheduled Review Phases</h5>
+            </div>
+            <div class="card-body p-0">
+                <div class="table-responsive">
+                    <table class="table table-hover mb-0">
+                        <thead class="bg-light small text-uppercase fw-bold text-muted">
+                            <tr>
+                                <th class="ps-4">Phase Title</th>
+                                <th>Deadline</th>
+                                <th>Status</th>
+                                {% if request.active_role == 'coordinator' or request.active_role == 'admin' %}
+                                <th class="text-center">Actions</th>
+                                {% endif %}
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for phase in phases %}
+                            <tr>
+                                <td class="ps-4">
+                                    <strong>{{ phase.title }}</strong>
+                                    <div class="small text-muted">{{ phase.description|truncatechars:50 }}</div>
+                                </td>
+                                <td class="small">{{ phase.deadline|date:"M d, Y H:i" }}</td>
+                                <td>
+                                    {% if phase.is_active %}
+                                    <span class="badge bg-success">Active</span>
+                                    {% else %}
+                                    <span class="badge bg-secondary">Inactive</span>
+                                    {% endif %}
+
+                                    {% if phase.is_marks_published %}
+                                    <span class="badge bg-info">Marks Published</span>
+                                    {% endif %}
+                                </td>
+                                {% if request.active_role == 'coordinator' or request.active_role == 'admin' %}
+                                <td class="text-center">
+                                    <button class="btn btn-sm btn-outline-primary" data-bs-toggle="modal"
+                                        data-bs-target="#editPhaseModal{{ phase.id }}">
+                                        <i class="fas fa-edit"></i>
+                                    </button>
+
+                                    <a href="{% url 'batch_grade_view' phase.id %}"
+                                        class="btn btn-sm btn-outline-secondary" title="Batch Grading (UG)">
+                                        <i class="fas fa-layer-group"></i>
+                                    </a>
+
+                                    <a href="{% url 'coordinator_marks_view' phase.id %}"
+                                        class="btn btn-sm btn-outline-dark" title="Master Marks Sheet">
+                                        <i class="fas fa-table"></i>
+                                    </a>
+
+                                    {% if phase.is_marks_published %}
+                                    <a href="{% url 'publish_marks' phase.id %}" class="btn btn-sm btn-outline-warning"
+                                        title="Unpublish Marks">
+                                        <i class="fas fa-eye-slash"></i>
+                                    </a>
+                                    {% else %}
+                                    <a href="{% url 'publish_marks' phase.id %}" class="btn btn-sm btn-outline-info"
+                                        title="Publish Marks">
+                                        <i class="fas fa-eye"></i>
+                                    </a>
+                                    {% endif %}
+
+                                    <a href="{% url 'delete_phase' phase.id %}" class="btn btn-sm btn-outline-danger"
+                                        onclick="return confirm('Are you sure you want to delete this phase? This will remove all associated submissions and grades.')">
+                                        <i class="fas fa-trash"></i>
+                                    </a>
+                                </td>
+                                {% endif %}
+                            </tr>
+
+                            <!-- Edit Phase Modal -->
+                            <div class="modal fade" id="editPhaseModal{{ phase.id }}" tabindex="-1">
+                                <div class="modal-dialog">
+                                    <div class="modal-content">
+                                        <div class="modal-header">
+                                            <h5 class="modal-title">Edit Review Phase</h5>
+                                            <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                                        </div>
+                                        <form method="post" action="{% url 'edit_phase' phase.id %}">
+                                            {% csrf_token %}
+                                            <div class="modal-body">
+                                                <div class="mb-3">
+                                                    <label class="form-label small fw-bold">Title</label>
+                                                    <input type="text" name="title" class="form-control"
+                                                        value="{{ phase.title }}" required>
+                                                </div>
+                                                <div class="mb-3">
+                                                    <label class="form-label small fw-bold">Description</label>
+                                                    <textarea name="description" class="form-control"
+                                                        rows="3">{{ phase.description }}</textarea>
+                                                </div>
+                                                <div class="mb-3">
+                                                    <label class="form-label small fw-bold">Deadline</label>
+                                                    <input type="datetime-local" name="deadline" class="form-control"
+                                                        value="{{ phase.deadline|date:'Y-m-d\TH:i' }}" required>
+                                                </div>
+                                                <div class="row">
+                                                    <div class="col-md-6 mb-3">
+                                                        <label class="form-label small fw-bold">Program</label>
+                                                        <select name="program" id="id_program_{{ phase.id }}"
+                                                            class="form-select"
+                                                            onfocus="setupCascadingFilters('_{{ phase.id }}')">
+                                                            {% for code, label in program_choices %}
+                                                            <option value="{{ code }}" {% if phase.program == code %}selected{% endif %}>{{ label }}</option>
+                                                            {% endfor %}
+                                                        </select>
+                                                    </div>
+                                                    <div class="col-md-6 mb-3">
+                                                        <label class="form-label small fw-bold">Study Mode</label>
+                                                        <select name="study_mode" class="form-select">
+                                                            {% for code, label in mode_choices %}
+                                                            <option value="{{ code }}" {% if phase.study_mode == code%}selected{% endif %}>{{ label }}
+                                                            </option>
+                                                            {% endfor %}
+                                                        </select>
+                                                    </div>
+                                                </div>
+                                                <div class="mb-3">
+                                                    <label class="form-label small fw-bold">Degree (Optional)</label>
+                                                    <select name="degree" id="id_degree_{{ phase.id }}"
+                                                        class="form-select">
+                                                        <option value="{{ phase.degree }}" selected>{{ phase.degree }}
+                                                        </option>
+                                                    </select>
+                                                </div>
+                                                <div class="mb-3">
+                                                    <label class="form-label small fw-bold">Batch</label>
+                                                    <select name="batch" id="id_batch_{{ phase.id }}"
+                                                        class="form-select">
+                                                        <option value="{{ phase.batch }}" selected>{{ phase.batch }}
+                                                        </option>
+                                                        <option value="">--- Select Batch ---</option>
+                                                    </select>
+                                                </div>
+                                                <div class="row">
+                                                    <div class="col-md-6 mb-3">
+                                                        <label class="form-label small fw-bold">Department</label>
+                                                        <select name="department" id="id_department_{{ phase.id }}"
+                                                            class="form-select">
+                                                            <option value="">--- Select Dept ---</option>
+                                                            {% for code, label in department_choices %}
+                                                            <option value="{{ code }}" {% if phase.department == code %}selected{% endif %}>{{ label }}</option>
+                                                            {% endfor %}
+                                                        </select>
+                                                    </div>
+                                                    <div class="col-md-6 mb-3">
+                                                        <label class="form-label small fw-bold">Branch</label>
+                                                        <select name="branch" id="id_branch_{{ phase.id }}"
+                                                            class="form-select">
+                                                            <option value="{{ phase.branch }}" selected>{{ phase.branch
+                                                                }}</option>
+                                                        </select>
+                                                    </div>
+                                                </div>
+                                                <div class="mb-3">
+                                                    <label class="form-label small fw-bold">Section</label>
+                                                    <select name="section" class="form-select">
+                                                        <option value="">---------</option>
+                                                        {% for code, label in section_choices %}
+                                                        <option value="{{ code }}" {% if phase.section == code %}selected{% endif %}>{{ label }}</option>
+                                                        {% endfor %}
+                                                    </select>
+                                                </div>
+                                                <div class="row">
+                                                    <div class="col-6 mb-3">
+                                                        <label class="form-label small fw-bold">Guide Weightage
+                                                            (%)</label>
+                                                        <input type="number" name="guide_weightage" class="form-control"
+                                                            value="{{ phase.guide_weightage }}" min="0" max="100"
+                                                            required>
+                                                    </div>
+                                                    <div class="col-6 mb-3">
+                                                        <label class="form-label small fw-bold">Committee Weightage
+                                                            (%)</label>
+                                                        <input type="number" name="committee_weightage"
+                                                            class="form-control" value="{{ phase.committee_weightage }}"
+                                                            min="0" max="100" required>
+                                                    </div>
+                                                </div>
+                                                <div class="form-check mb-3">
+                                                    <input type="checkbox" name="is_active" class="form-check-input"
+                                                        {%if phase.is_active %}checked{% endif %}>
+                                                    <label class="form-check-label small fw-bold">Active</label>
+                                                </div>
+                                            </div>
+                                            <div class="modal-footer">
+                                                <button type="button" class="btn btn-light"
+                                                    data-bs-dismiss="modal">Close</button>
+                                                <button type="submit" class="btn btn-primary">Save Changes</button>
+                                            </div>
+                                        </form>
+                                    </div>
+                                </div>
+                            </div>
+                            {% empty %}
+                            <tr>
+                                <td colspan="4" class="text-center py-5 text-muted">
+                                    <i class="fas fa-calendar-times fa-2x mb-2 d-block opacity-25"></i>
+                                    No review phases scheduled yet.
+                                </td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+{% include 'includes/cascading_logic.html' %}
+<script>
+    document.addEventListener('DOMContentLoaded', function () {
+        setupCascadingFilters(''); // Main Form
+
+        // Setup for existing modals if any
+        {% for phase in phases %}
+        setupCascadingFilters('_{{ phase.id }}');
+        {% endfor %}
+    });
+</script>
+{% endblock %}

@@ -1,0 +1,356 @@
+{% extends 'base.html' %}
+<!-- templates/accounts/manage_assignments.html -->
+
+{% block title %}Manage Roles & Assignments{% endblock %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <h2 class="h3 mb-0 text-gray-800">Manage Batch Assignments</h2>
+    <div>
+        {% if request.active_role == 'admin' %}
+        <span class="badge bg-info">Admin Access</span>
+        {% else %}
+        <span class="badge bg-primary">Coordinator Access</span>
+        {% endif %}
+    </div>
+</div>
+
+<p class="text-muted mb-4">
+    Define the hierarchy here. Assign a <strong>Coordinator</strong> to manage a specific batch (Program, Degree,
+    Batch).
+    Assign <strong>Committee Members</strong> to that same batch to create a pool of eligible reviewers.
+</p>
+
+<!-- Tabs -->
+<ul class="nav nav-tabs mb-4" id="assignmentTabs" role="tablist">
+    {% if request.active_role == 'admin' %}
+    <li class="nav-item" role="presentation">
+        <button class="nav-link active" id="coord-tab" data-bs-toggle="tab" data-bs-target="#coord" type="button"
+            role="tab" aria-controls="coord" aria-selected="true">
+            <i class="fas fa-user-tie"></i> Coordinators
+        </button>
+    </li>
+    {% endif %}
+    <li class="nav-item" role="presentation">
+        <button class="nav-link {% if request.active_role != 'admin' %}active{% endif %}" id="committee-tab"
+            data-bs-toggle="tab" data-bs-target="#committee" type="button" role="tab" aria-controls="committee"
+            aria-selected="{% if request.active_role != 'admin' %}true{% else %}false{% endif %}">
+            <i class="fas fa-users"></i> Committee Members
+        </button>
+    </li>
+</ul>
+
+<div class="tab-content" id="assignmentTabsContent">
+    {% if request.active_role == 'admin' %}
+    <!-- Coordinator Tab -->
+    <div class="tab-pane fade show active" id="coord" role="tabpanel" aria-labelledby="coord-tab">
+        <div class="row">
+            <!-- Form Card -->
+            <div class="col-lg-4 mb-4">
+                <div class="card shadow border-left-primary">
+                    <div class="card-header py-3 bg-primary text-white">
+                        <h6 class="m-0 font-weight-bold">Assign Coordinator</h6>
+                    </div>
+                    <div class="card-body">
+                        <form method="post">
+                            {% csrf_token %}
+                            {% for field in coord_form %}
+                            <div class="mb-3">
+                                <label class="form-label small font-weight-bold text-secondary">{{ field.label }}</label>
+                                {{ field }}
+                                {% if field.errors %}
+                                <div class="text-danger small">
+                                    {% for error in field.errors %}{{ error }}{% endfor %}
+                                </div>
+                                {% endif %}
+                                {% if field.help_text %}
+                                <small class="form-text text-muted">{{ field.help_text }}</small>
+                                {% endif %}
+                            </div>
+                            {% endfor %}
+                            <button type="submit" name="assign_coordinator" class="btn btn-primary w-100">
+                                <i class="fas fa-plus-circle"></i> Assign Coordinator
+                            </button>
+                        </form>
+                    </div>
+                </div>
+            </div>
+
+            <!-- List Card -->
+            <div class="col-lg-8 mb-4">
+                <div class="card shadow">
+                    <div class="card-header py-3 d-flex justify-content-between align-items-center">
+                        <h6 class="m-0 font-weight-bold text-primary">Current Assignments</h6>
+                        <span class="badge bg-primary text-white">{{ coord_assignments.count }} Active</span>
+                    </div>
+                    <div class="card-body">
+                        <div class="table-responsive">
+                            <table class="table table-hover" width="100%" cellspacing="0">
+                                <thead class="table-light">
+                                    <tr>
+                                        <th>Coordinator</th>
+                                        <th>Target Batch</th>
+                                        <th>Branch/Dept</th>
+                                        <th>Actions</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    {% for item in coord_assignments %}
+                                    <tr>
+                                        <td class="align-middle">
+                                            <div class="d-flex align-items-center">
+                                                <div class="bg-light rounded-circle p-2 me-2 text-primary">
+                                                    <i class="fas fa-user-tie"></i>
+                                                </div>
+                                                <div>
+                                                    <span class="fw-bold">{{ item.coordinator.get_full_name|default:item.coordinator.username }}</span>
+                                                    <br><small class="text-muted">{{ item.coordinator.email }}</small>
+                                                </div>
+                                            </div>
+                                        </td>
+                                        <td class="align-middle">
+                                            <span class="badge bg-secondary">{{ item.program }}</span>
+                                            {% if item.degree %}<span class="badge bg-secondary">{{ item.degree }}</span>{% endif %}
+                                            <br>
+                                            <small class="fw-bold">{{ item.batch }}</small>
+                                            {% if item.section %} <span class="badge bg-info text-dark">Sec {{ item.section }}</span>{% endif %}
+                                            {% if item.study_mode == 'SS' %}<span
+                                                class="badge bg-warning text-dark">Self-Support</span>{% endif %}
+                                        </td>
+                                        <td class="align-middle">
+                                            {% if item.branch %}<span class="badge bg-light text-primary border mb-1">{{ item.branch }}</span><br>{% endif %}
+                                            <small class="text-muted">{{ item.department }}</small>
+                                        </td>
+                                        <td class="align-middle">
+                                            <a href="{% url 'edit_assignment' 'coord' item.id %}"
+                                                class="btn btn-outline-primary btn-sm me-1">
+                                                <i class="fas fa-edit"></i>
+                                            </a>
+                                            <a href="{% url 'delete_assignment' 'coord' item.id %}"
+                                                class="btn btn-outline-danger btn-sm"
+                                                onclick="return confirm('Are you sure you want to remove this assignment? The coordinator will lose access to this batch.')">
+                                                <i class="fas fa-trash"></i>
+                                            </a>
+                                        </td>
+                                    </tr>
+                                    {% empty %}
+                                    <tr>
+                                        <td colspan="4" class="text-center py-4 text-muted">
+                                            <i class="fas fa-clipboard-list fa-3x mb-3"></i><br>
+                                            No coordinators assigned yet.
+                                        </td>
+                                    </tr>
+                                    {% endfor %}
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    {% endif %}
+
+    <!-- Committee Tab -->
+    <div class="tab-pane fade {% if request.active_role != 'admin' %}show active{% endif %}" id="committee"
+        role="tabpanel" aria-labelledby="committee-tab">
+        <div class="row">
+            <!-- Form Card -->
+            <div class="col-lg-4 mb-4">
+                <div class="card shadow border-left-success">
+                    <div class="card-header py-3 bg-success text-white">
+                        <h6 class="m-0 font-weight-bold">Add Committee Member</h6>
+                    </div>
+                    <div class="card-body">
+                        <form method="post" id="committeeAssignmentForm">
+                            {% csrf_token %}
+
+                            <!-- Faculty Filter by Dept -->
+                            <div class="mb-3">
+                                <label class="form-label small fw-bold text-secondary">Faculty Department Filter</label>
+                                <select id="id_faculty_dept_filter" class="form-select">
+                                    <option value="">All Departments</option>
+                                    {% for code, name in department_choices %}
+                                    <option value="{{ code }}">{{ name }}</option>
+                                    {% endfor %}
+                                </select>
+                            </div>
+
+                            <!-- Faculty Select -->
+                            <div class="mb-3">
+                                <label class="form-label small fw-bold text-secondary">Faculty Member <span
+                                        class="text-danger">*</span></label>
+                                <select name="faculty" id="id_faculty_comm" class="form-select" required>
+                                    <option value="" selected disabled>Select Faculty...</option>
+                                    {% for fac in committee_form.fields.faculty.queryset %}
+                                    <option value="{{ fac.id }}" data-department="{{ fac.department }}">
+                                        {{ fac.user.get_full_name|default:fac.user.username }} ({{ fac.department }})
+                                    </option>
+                                    {% endfor %}
+                                </select>
+                                <div id="faculty_comm_info" class="text-muted small mt-1"></div>
+                                {% if committee_form.faculty.errors %}
+                                <div class="text-danger small">{% for error in committee_form.faculty.errors %}{{ error }}{% endfor %}</div>
+                                {% endif %}
+                            </div>
+
+                            <hr class="my-3">
+                            <p class="small fw-bold text-muted mb-2">Assign to Batch Info:</p>
+
+                            {% for field in committee_form %}
+                            {% if field.name != 'faculty' %}
+                            <div class="mb-3">
+                                <label class="form-label small font-weight-bold text-secondary">{{ field.label}}</label>
+                                {{ field }}
+                                {% if field.errors %}
+                                <div class="text-danger small">
+                                    {% for error in field.errors %}{{ error }}{% endfor %}
+                                </div>
+                                {% endif %}
+                                {% if field.help_text %}
+                                <small class="form-text text-muted">{{ field.help_text }}</small>
+                                {% endif %}
+                            </div>
+                            {% endif %}
+                            {% endfor %}
+
+                            <button type="submit" name="assign_committee" class="btn btn-success w-100">
+                                <i class="fas fa-user-plus"></i> Add Member
+                            </button>
+                        </form>
+                    </div>
+                </div>
+            </div>
+
+            <!-- List Card -->
+            <div class="col-lg-8 mb-4">
+                <div class="card shadow">
+                    <div class="card-header py-3 d-flex justify-content-between align-items-center">
+                        <h6 class="m-0 font-weight-bold text-success">Committee Members Pool</h6>
+                        <span class="badge bg-success text-white">{{ committee_assignments.count }} Members</span>
+                    </div>
+                    <div class="card-body">
+                        <div class="table-responsive">
+                            <table class="table table-hover" width="100%" cellspacing="0">
+                                <thead class="table-light">
+                                    <tr>
+                                        <th>Faculty</th>
+                                        <th>Target Batch</th>
+                                        <th>Branch/Dept</th>
+                                        <th>Actions</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    {% for item in committee_assignments %}
+                                    <tr>
+                                        <td class="align-middle">
+                                            <div class="d-flex align-items-center">
+                                                {% if item.faculty.profile_pic %}
+                                                <img src="{{ item.faculty.profile_pic.url }}"
+                                                    class="rounded-circle me-2" width="40" height="40">
+                                                {% else %}
+                                                <div class="bg-light rounded-circle p-2 me-2 text-success">
+                                                    <i class="fas fa-user"></i>
+                                                </div>
+                                                {% endif %}
+                                                <div>
+                                                    <span class="fw-bold">{{ item.faculty.user.get_full_name|default:item.faculty.user.username }}</span>
+                                                    <br><small class="text-muted">{{ item.faculty.designation }}</small>
+                                                </div>
+                                            </div>
+                                        </td>
+                                        <td class="align-middle">
+                                            <span class="badge bg-secondary">{{ item.program }}</span>
+                                            {% if item.degree %}<span class="badge bg-secondary">{{ item.degree }}</span>{% endif %}
+                                            <br>
+                                            <small class="fw-bold">{{ item.batch }}</small>
+                                            {% if item.section %} <span class="badge bg-info text-dark">Sec {{ item.section }}</span>{% endif %}
+                                            {% if item.study_mode == 'SS' %}<span
+                                                class="badge bg-warning text-dark">Self-Support</span>{% endif %}
+                                        </td>
+                                        <td class="align-middle">
+                                            {% if item.branch %}<span class="badge bg-light text-success border mb-1">{{ item.branch }}</span><br>{% endif %}
+                                            <small class="text-muted">{{ item.department }}</small>
+                                        </td>
+                                        <td class="align-middle">
+                                            <a href="{% url 'edit_assignment' 'comm' item.id %}"
+                                                class="btn btn-outline-primary btn-sm me-1">
+                                                <i class="fas fa-edit"></i>
+                                            </a>
+                                            <a href="{% url 'delete_assignment' 'comm' item.id %}"
+                                                class="btn btn-outline-danger btn-sm"
+                                                onclick="return confirm('Are you sure?')">
+                                                <i class="fas fa-trash"></i>
+                                            </a>
+                                        </td>
+                                    </tr>
+                                    {% empty %}
+                                    <tr>
+                                        <td colspan="4" class="text-center py-4 text-muted">
+                                            <i class="fas fa-users-slash fa-3x mb-3"></i><br>
+                                            No committee members assigned yet.
+                                        </td>
+                                    </tr>
+                                    {% endfor %}
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% include 'includes/cascading_logic.html' %}
+<script>
+    document.addEventListener('DOMContentLoaded', function () {
+        setupCascadingFilters(''); // Coordinator Form
+        setupCascadingFilters('_comm'); // Committee Form
+
+        // Faculty Filtering Logic for Committee Form
+        const facultyDeptFilter = document.getElementById('id_faculty_dept_filter');
+        const facultySelect = document.getElementById('id_faculty_comm');
+        const facultyInfo = document.getElementById('faculty_comm_info');
+
+        if (facultyDeptFilter && facultySelect) {
+            const originalOptions = Array.from(facultySelect.options);
+
+            function filterFaculty() {
+                const selectedDept = facultyDeptFilter.value;
+                const currentVal = facultySelect.value;
+                let count = 0;
+
+                // Rebuild options
+                facultySelect.innerHTML = '';
+                originalOptions.forEach(opt => {
+                    if (!opt.value) { // Placeholder
+                        facultySelect.appendChild(opt.cloneNode(true));
+                        return;
+                    }
+                    const facDept = opt.dataset.department;
+                    if (!selectedDept || facDept === selectedDept) {
+                        facultySelect.appendChild(opt.cloneNode(true));
+                        count++;
+                    }
+                });
+
+                // Update Info Label
+                if (facultyInfo) {
+                    facultyInfo.textContent = selectedDept
+                        ? `${count} faculty members found in ${selectedDept}.`
+                        : `${count} total faculty members available.`;
+                }
+
+                // Restore value if still present
+                facultySelect.value = Array.from(facultySelect.options).some(o => o.value === currentVal) ? currentVal : '';
+            }
+
+            facultyDeptFilter.addEventListener('change', filterFaculty);
+
+            // Initial call
+            filterFaculty();
+        }
+    });
+</script>
+{% endblock %}

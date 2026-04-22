@@ -1,0 +1,146 @@
+<!-- templates/includes/cascading_logic.html -->
+<script>
+    const cascadingData = {
+        programs: {
+            'UG': {
+                name: 'Undergraduate',
+                degrees: {
+                    'B.E': ['CSE', 'ECE', 'ME', 'CE', 'EEE', 'BE', 'AE', 'CH', 'PE', 'IT'],
+                    'B.Tech': ['IT', 'CSE', 'AI&DS', 'Chemical']
+                },
+                sections: ['1', '2'],
+                modes: ['REGULAR', 'SS']
+            },
+            'PG': {
+                name: 'Postgraduate',
+                degrees: {
+                    'M.E': ['ME-AIDS', 'Structural', 'Embedded'],
+                    'M.Tech': ['Data Science', 'CS'],
+                    'MCA': ['MCA-REG', 'MCA-SS'],
+                    'MSc': ['Data Science', 'CS']
+                },
+                sections: ['A', 'B', 'C'],
+                modes: ['REGULAR', 'SS']
+            }
+        },
+        batches: ['2021-2025', '2022-2026', '2023-2027', '2024-2028', '2025-2029'],
+        branchNames: {
+            'CSE': 'Computer Science & Engineering',
+            'ECE': 'Electronics & Communication Engineering',
+            'ME': 'Mechanical Engineering',
+            'CE': 'Civil Engineering',
+            'EEE': 'Electrical & Electronics Engineering',
+            'BE': 'Biomedical Engineering',
+            'AE': 'Aerospace Engineering',
+            'CH': 'Chemical Engineering',
+            'PE': 'Production Engineering',
+            'IT': 'Information Technology',
+            'AI&DS': 'Artificial Intelligence & Data Science',
+            'Chemical': 'Chemical Engineering',
+            'MCA-REG': 'MCA Regular',
+            'MCA-SS': 'MCA Self-Supporting',
+            'ME-AIDS': 'Artificial Intelligence & Data Science',
+            'Structural': 'Structural Engineering',
+            'Embedded': 'Embedded Systems',
+            'Data Science': 'Data Science',
+            'CS': 'Computer Science'
+        },
+        sectionNames: {
+            '1': 'Batch 1',
+            '2': 'Batch 2',
+            'A': 'Section A',
+            'B': 'Section B',
+            'C': 'Section C'
+        }
+    };
+
+    function setupCascadingFilters(suffix = '') {
+        const programEl = document.getElementById('id_program' + suffix);
+        const degreeEl = document.getElementById('id_degree' + suffix);
+        const branchEl = document.getElementById('id_branch' + suffix);
+        const batchEl = document.getElementById('id_batch' + suffix);
+        const sectionEl = document.querySelector('[name="section' + suffix + '"]') || document.getElementById('id_section' + suffix);
+        const modeEl = document.getElementById('id_study_mode' + suffix);
+
+        if (!programEl || !degreeEl) return;
+
+        function updateDegrees(selectedDegree = '') {
+            const prog = programEl.value;
+            degreeEl.innerHTML = '<option value="">--- Select Degree ---</option>';
+            if (branchEl) branchEl.innerHTML = '<option value="">--- Select Branch ---</option>';
+
+            if (prog && cascadingData.programs[prog]) {
+                const degrees = cascadingData.programs[prog].degrees;
+                for (const deg in degrees) {
+                    const opt = document.createElement('option');
+                    opt.value = deg;
+                    opt.textContent = deg;
+                    if (deg === selectedDegree) opt.selected = true;
+                    degreeEl.appendChild(opt);
+                }
+
+                // Update Sections based on Program
+                if (sectionEl) {
+                    const currentSec = sectionEl.value;
+                    sectionEl.innerHTML = '<option value="">--- Select Section/Batch ---</option>';
+                    cascadingData.programs[prog].sections.forEach(s => {
+                        const opt = document.createElement('option');
+                        opt.value = s;
+                        opt.textContent = cascadingData.sectionNames[s] || s;
+                        if (s === currentSec) opt.selected = true;
+                        sectionEl.appendChild(opt);
+                    });
+                }
+            }
+        }
+
+        function updateBranches(selectedBranch = '') {
+            const prog = programEl.value;
+            const deg = degreeEl.value;
+            if (branchEl) {
+                branchEl.innerHTML = '<option value="">--- Select Branch ---</option>';
+                if (prog && deg && cascadingData.programs[prog].degrees[deg]) {
+                    const branches = cascadingData.programs[prog].degrees[deg];
+                    branches.forEach(br => {
+                        const opt = document.createElement('option');
+                        opt.value = br;
+                        opt.textContent = cascadingData.branchNames[br] || br;
+                        if (br === selectedBranch) opt.selected = true;
+                        branchEl.appendChild(opt);
+                    });
+                }
+            }
+        }
+
+        programEl.addEventListener('change', function () {
+            updateDegrees();
+        });
+
+        degreeEl.addEventListener('change', function () {
+            updateBranches();
+        });
+
+        // Initialize Batch options
+        if (batchEl) {
+            const currentBatch = batchEl.value;
+            batchEl.innerHTML = '<option value="">--- Select Batch ---</option>';
+            cascadingData.batches.forEach(b => {
+                const opt = document.createElement('option');
+                opt.value = b;
+                opt.textContent = b;
+                if (b === currentBatch) opt.selected = true;
+                batchEl.appendChild(opt);
+            });
+        }
+
+        // Initial population for existing values
+        if (programEl.value) {
+            const currentDegree = degreeEl.value;
+            const currentBranch = branchEl ? branchEl.value : '';
+            updateDegrees(currentDegree);
+            if (currentDegree) {
+                updateBranches(currentBranch);
+            }
+        }
+    }
+</script>

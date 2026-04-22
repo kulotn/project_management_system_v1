@@ -1,0 +1,57 @@
+{% extends 'base.html' %}
+
+{% block content %}
+<div class="row justify-content-center">
+    <div class="col-md-8">
+        <div class="card shadow">
+            <div class="card-header bg-primary text-white">
+                <h4 class="mb-0"><i class="fas fa-envelope"></i> Team Invitations</h4>
+            </div>
+            <div class="card-body">
+                {% if invitations %}
+                <div class="table-responsive">
+                    <table class="table table-hover align-middle">
+                        <thead class="table-light">
+                            <tr>
+                                <th>Team Name</th>
+                                <th>Leader</th>
+                                <th>Program</th>
+                                <th>Batch</th>
+                                <th class="text-end">Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for invite in invitations %}
+                            <tr>
+                                <td><strong>{{ invite.team.name }}</strong></td>
+                                <td>{{ invite.team.leader.user.get_full_name|default:invite.team.leader.user.username }}
+                                </td>
+                                <td>{{ invite.team.program }}</td>
+                                <td>{{ invite.team.batch }}</td>
+                                <td class="text-end">
+                                    <a href="{% url 'respond_team_invitation' invite.id 'accept' %}"
+                                        class="btn btn-sm btn-success">
+                                        <i class="fas fa-check"></i> Accept
+                                    </a>
+                                    <a href="{% url 'respond_team_invitation' invite.id 'reject' %}"
+                                        class="btn btn-sm btn-outline-danger">
+                                        <i class="fas fa-times"></i> Reject
+                                    </a>
+                                </td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+                {% else %}
+                <div class="text-center py-5">
+                    <i class="fas fa-inbox fa-3x text-muted mb-3"></i>
+                    <p class="text-muted">You have no pending team invitations.</p>
+                    <a href="{% url 'dashboard' %}" class="btn btn-primary btn-sm">Go to Dashboard</a>
+                </div>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

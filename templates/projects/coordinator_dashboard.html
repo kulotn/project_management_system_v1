@@ -1,0 +1,272 @@
+{% extends 'base.html' %}
+{% block title %}{% if role == 'admin' %}Admin Super View{% elif role == 'coordinator' %}Coordinator Dashboard{% else
+%}Committee Dashboard{% endif %} | PMS{% endblock %}
+
+{% block content %}
+<div class="row align-items-center mb-4">
+    <div class="col-md-6">
+        <h2 class="text-primary mb-0">
+            <i
+                class="fas fa-{% if role == 'admin' %}shield-alt{% elif role == 'coordinator' %}network-wired{% else %}user-check{% endif %}"></i>
+            {% if role == 'admin' %}Admin Super View{% elif role == 'coordinator' %}Coordinator Dashboard{% else %}Committee Dashboard{% endif %}
+        </h2>
+        <p class="text-muted">
+            {% if role == 'admin' %}Global overview of all projects and students{% elif role == 'coordinator' %}Overview
+            of assigned programs and evaluation progress{% else %}Tracking assigned project evaluations{% endif %}
+        </p>
+    </div>
+    <div class="col-md-6 text-md-end">
+        <span class="badge bg-light text-primary border p-2 fs-6">
+            <i class="fas fa-user-tag me-1 text-muted"></i> Active Role: <span class="text-uppercase">{{ role }}</span>
+        </span>
+    </div>
+</div>
+
+<div class="row mb-4">
+    <!-- Stat Cards -->
+    <div class="col-md-3 mb-3">
+        <div class="card border-0 shadow-sm bg-primary text-white h-100">
+            <div class="card-body">
+                <div class="d-flex justify-content-between">
+                    <div>
+                        <div class="small opacity-75 text-uppercase fw-bold">Projects</div>
+                        <div class="fs-2 fw-bold">{{ stats.total_projects }}</div>
+                    </div>
+                    <i class="fas fa-project-diagram fa-2x opacity-25"></i>
+                </div>
+                <div class="mt-2 small">
+                    <span class="fw-bold">{{ stats.approved_projects }}</span> Approved
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-md-3 mb-3">
+        <div class="card border-0 shadow-sm bg-success text-white h-100">
+            <div class="card-body">
+                <div class="d-flex justify-content-between">
+                    <div>
+                        <div class="small opacity-75 text-uppercase fw-bold">Students</div>
+                        <div class="fs-2 fw-bold text-white">{{ stats.total_students }}</div>
+                    </div>
+                    <i class="fas fa-user-graduate fa-2x opacity-25"></i>
+                </div>
+                <div class="mt-2 small">In assigned section</div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Action Card 1: Master Marks -->
+    <div class="col-md-3 mb-3">
+        <div class="card border-0 shadow-sm bg-white h-100 border-start border-4 border-info grading-card"
+            onclick="window.location.href='{% url 'master_sheet_select' %}'" style="cursor: pointer;">
+            <div class="card-body">
+                <div class="d-flex justify-content-between align-items-center">
+                    <div>
+                        <div class="small text-muted text-uppercase fw-bold">Reports</div>
+                        <h5 class="fw-bold text-info mb-0">Marks Sheet</h5>
+                    </div>
+                    <div class="icon-box bg-light-info text-info rounded-circle p-2">
+                        <i class="fas fa-file-invoice fa-lg"></i>
+                    </div>
+                </div>
+                <div class="mt-3 text-info small fw-bold">View Phase-wise Split <i class="fas fa-arrow-right ms-1"></i>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Action Card 2: Role Specific -->
+    <div class="col-md-3 mb-3">
+        {% if role == 'admin' %}
+        <div class="card border-0 shadow-sm bg-dark text-white h-100 grading-card"
+            onclick="window.location.href='/admin/'" style="cursor: pointer;">
+            <div class="card-body">
+                <div class="d-flex justify-content-between align-items-center">
+                    <div>
+                        <div class="small opacity-75 text-uppercase fw-bold">Management</div>
+                        <h5 class="fw-bold mb-0">Admin Panel</h5>
+                    </div>
+                    <div class="icon-box bg-secondary rounded-circle p-2">
+                        <i class="fas fa-cogs fa-lg"></i>
+                    </div>
+                </div>
+                <div class="mt-3 small fw-bold">System Configuration <i class="fas fa-arrow-right ms-1"></i></div>
+            </div>
+        </div>
+        {% elif role == 'committee' %}
+        <div class="card border-0 shadow-sm bg-white h-100 border-start border-4 {% if active_phase.is_marks_published %}border-danger{% else %}border-warning{% endif %} grading-card"
+            onclick="window.location.href='{% url 'faculty_review_list' %}'" style="cursor: pointer;">
+            <div class="card-body">
+                <div class="d-flex justify-content-between align-items-center">
+                    <div>
+                        <div class="small text-muted text-uppercase fw-bold">Evaluation</div>
+                        <h5
+                            class="fw-bold {% if active_phase.is_marks_published %}text-danger{% else %}text-warning{% endif %} mb-0">
+                            Evaluate</h5>
+                    </div>
+                    <div
+                        class="icon-box {% if active_phase.is_marks_published %}bg-light-danger text-danger{% else %}bg-light-warning text-warning{% endif %} rounded-circle p-2">
+                        <i class="fas fa-check-double fa-lg"></i>
+                    </div>
+                </div>
+                <div
+                    class="mt-3 {% if active_phase.is_marks_published %}text-danger{% else %}text-warning{% endif %} small fw-bold">
+                    Award Student Marks <i class="fas fa-arrow-right ms-1"></i>
+                </div>
+            </div>
+        </div>
+        {% else %}
+        <div class="card border-0 shadow-sm bg-white h-100 border-start border-4 border-primary grading-card"
+            onclick="window.location.href='{% url 'schedule_review' %}'" style="cursor: pointer;">
+            <div class="card-body">
+                <div class="d-flex justify-content-between align-items-center">
+                    <div>
+                        <div class="small text-muted text-uppercase fw-bold">Planning</div>
+                        <h5 class="fw-bold text-primary mb-0">Schedule Reviews</h5>
+                    </div>
+                    <div class="icon-box bg-light-primary text-primary rounded-circle p-2">
+                        <i class="fas fa-calendar-alt fa-lg"></i>
+                    </div>
+                </div>
+                <div class="mt-3 text-primary small fw-bold">Manage Phases <i class="fas fa-arrow-right ms-1"></i></div>
+            </div>
+        </div>
+        {% endif %}
+    </div>
+</div>
+
+<div class="row">
+    <!-- Projects Table -->
+    <div class="col-lg-8 mb-4">
+        <div class="card shadow-sm border-0">
+            <div class="card-header bg-white py-3">
+                <h5 class="mb-0 fw-bold">Approved Projects</h5>
+            </div>
+            <div class="card-body p-0">
+                <div class="table-responsive">
+                    <table class="table table-hover mb-0">
+                        <thead class="bg-light text-muted small text-uppercase fw-bold">
+                            <tr>
+                                <th class="ps-4">Title / Team</th>
+                                <th>Guide</th>
+                                <th>Members</th>
+                                <th class="text-center">Details</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for project in projects %}
+                            <tr>
+                                <td class="ps-4">
+                                    <div class="fw-bold text-dark">{{ project.title|truncatechars:35 }}</div>
+                                    <div class="small text-muted">{{ project.team.name }} | {{ project.team.program }}
+                                        {{ project.team.batch }}</div>
+                                </td>
+                                <td>
+                                    {% if project.guide %}
+                                    <div class="small fw-bold text-primary">Prof. {{ project.guide.user.last_name }}
+                                    </div>
+                                    <div class="text-muted" style="font-size: 0.75rem;">{{ project.guide.department }}
+                                    </div>
+                                    {% else %}
+                                    <span class="text-muted small">Not Assigned</span>
+                                    {% endif %}
+                                </td>
+                                <td>
+                                    <div class="avatar-group d-flex small">
+                                        {% for member in project.team.members.all %}
+                                        <span class="badge bg-light text-dark border me-1">{{ member.user.username  }}</span>
+                                        {% endfor %}
+                                    </div>
+                                </td>
+                                <td class="text-center">
+                                    <a href="{% url 'project_discussion' project.id %}"
+                                        class="btn btn-sm btn-light text-info border">
+                                        <i class="fas fa-comments"></i>
+                                    </a>
+                                </td>
+                            </tr>
+                            {% empty %}
+                            <tr>
+                                <td colspan="4" class="text-center py-5 text-muted">
+                                    <i class="fas fa-folder-open fa-2x mb-2 d-block opacity-25"></i>
+                                    No approved projects found.
+                                </td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Student Stats Table -->
+    <div class="col-lg-4 mb-4">
+        <div class="card shadow-sm border-0">
+            <div class="card-header bg-white py-3">
+                <h5 class="mb-0 fw-bold">Student Statistics</h5>
+            </div>
+            <div class="card-body p-0">
+                <div class="table-responsive">
+                    <table class="table table-sm mb-0">
+                        <thead class="bg-light text-muted smallest text-uppercase fw-bold">
+                            <tr>
+                                <th class="ps-3 py-2">Prg</th>
+                                <th class="py-2">Course</th>
+                                <th class="py-2">Batch</th>
+                                <th class="text-center py-2">Count</th>
+                            </tr>
+                        </thead>
+                        <tbody class="small">
+                            {% for s_stat in student_stats %}
+                            <tr>
+                                <td class="ps-3 py-2 fw-bold text-uppercase">{{ s_stat.program }}</td>
+                                <td class="py-2">{{ s_stat.course }}</td>
+                                <td class="py-2 text-muted italic">{{ s_stat.batch }}</td>
+                                <td class="text-center py-2 fw-bold text-primary">{{ s_stat.count }}</td>
+                            </tr>
+                            {% empty %}
+                            <tr>
+                                <td colspan="4" class="text-center py-4 text-muted">No student data available.</td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+            <div class="card-footer bg-white border-0 py-2">
+                <div class="text-center smallest text-muted">Filtered by assigned sections</div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<style>
+    .bg-light-primary {
+        background-color: rgba(13, 110, 253, 0.1);
+    }
+
+    .bg-light-info {
+        background-color: rgba(13, 202, 240, 0.1);
+    }
+
+    .bg-light-warning {
+        background-color: rgba(255, 193, 7, 0.1);
+    }
+
+    .grading-card:hover {
+        transform: translateY(-3px);
+        transition: all 0.2s;
+        box-shadow: 0 5px 15px rgba(0, 0, 0, 0.1) !important;
+    }
+
+    .smallest {
+        font-size: 0.7rem;
+    }
+
+    .avatar-group span {
+        font-size: 0.65rem;
+    }
+</style>
+{% endblock %}

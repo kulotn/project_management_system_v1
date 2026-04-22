@@ -1,0 +1,117 @@
+{% extends 'base.html' %}
+
+{% block content %}
+<div class="container py-4">
+    <div class="row">
+        <div class="col-md-8">
+            <div class="card shadow mb-4">
+                <div class="card-header bg-primary text-white d-flex justify-content-between align-items-center">
+                    <h4 class="mb-0">Edit Team: {{ team.name }}</h4>
+                    <span class="badge bg-light text-primary">Max: {{ team.max_members }}</span>
+                </div>
+                <div class="card-body">
+                    <h5>Current Members:</h5>
+                    <div class="table-responsive">
+                        <table class="table table-hover">
+                            <thead>
+                                <tr>
+                                    <th>Name</th>
+                                    <th>Reg No</th>
+                                    <th>Role</th>
+                                    <th>Action</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {% for member in team.members.all %}
+                                <tr>
+                                    <td>{{ member.user.get_full_name|default:member.user.username }}</td>
+                                    <td>{{ member.register_no }}</td>
+                                    <td>
+                                        {% if member == team.leader %}
+                                        <span class="badge bg-info">Leader</span>
+                                        {% else %}
+                                        <span class="badge bg-secondary">Member</span>
+                                        {% endif %}
+                                    </td>
+                                    <td>
+                                        {% if member != team.leader %}
+                                        <form method="post" class="d-inline">
+                                            {% csrf_token %}
+                                            <input type="hidden" name="student_id" value="{{ member.id }}">
+                                            <input type="hidden" name="action" value="remove">
+                                            <button type="submit" class="btn btn-sm btn-danger"
+                                                onclick="return confirm('Remove this student?')">
+                                                <i class="fas fa-user-minus"></i> Remove
+                                            </button>
+                                        </form>
+                                        {% endif %}
+                                    </td>
+                                </tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+
+                    <hr>
+                    <h5>Manage Team Settings:</h5>
+                    <form method="post" class="row g-3 align-items-center mb-4">
+                        {% csrf_token %}
+                        <input type="hidden" name="action" value="update_limit">
+                        <div class="col-auto">
+                            <label class="form-label">Update Member Limit:</label>
+                        </div>
+                        <div class="col-auto">
+                            <input type="number" name="max_members" value="{{ team.max_members }}" min="1"
+                                class="form-control">
+                        </div>
+                        <div class="col-auto">
+                            <button type="submit" class="btn btn-primary">Update Limit</button>
+                        </div>
+                    </form>
+
+                    <hr>
+                    <h5>Add Member:</h5>
+                    <form method="post" class="row g-3 align-items-center">
+                        {% csrf_token %}
+                        <input type="hidden" name="action" value="add">
+                        <div class="col-sm-8">
+                            <select name="student_id" class="form-select select2" required>
+                                <option value="">Select a UG student...</option>
+                                {% for student in all_students %}
+                                <option value="{{ student.id }}">{{ student.user.username }} - {{ student.register_no }}
+                                </option>
+                                {% endfor %}
+                            </select>
+                        </div>
+                        <div class="col-sm-4">
+                            <button type="submit" class="btn btn-success w-100">Add to Team</button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-md-4">
+            <div class="card shadow">
+                <div class="card-header bg-dark text-white">
+                    <h5 class="mb-0">Team Info</h5>
+                </div>
+                <div class="card-body">
+                    <p><strong>Program:</strong> {{ team.program }}</p>
+                    <p><strong>Batch:</strong> {{ team.batch }}</p>
+                    <p><strong>Created:</strong> {{ team.created_at|date:"M d, Y" }}</p>
+                    <p><strong>Status:</strong>
+                        {% if team.is_locked %}
+                        <span class="text-success"><i class="fas fa-lock"></i> Locked</span>
+                        {% else %}
+                        <span class="text-warning"><i class="fas fa-unlock"></i> Open</span>
+                        {% endif %}
+                    </p>
+                    <a href="{% url 'coordinator_dashboard' %}" class="btn btn-outline-secondary w-100 mt-3">Back to
+                        Dashboard</a>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

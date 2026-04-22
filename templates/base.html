@@ -1,0 +1,463 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{% block title %}Project Management System{% endblock %}</title>
+    <!-- Bootstrap 5 CSS -->
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <!-- FontAwesome -->
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+    <!-- Google Fonts -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --sidebar-width: 250px;
+            --primary-color: #4e73df;
+            --secondary-color: #858796;
+            --sidebar-bg: #4e73df;
+            --sidebar-hover: #2e59d9;
+        }
+
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #f8f9fa;
+            overflow-x: hidden;
+        }
+
+        /* Sidebar Styles */
+        #wrapper {
+            display: flex;
+            width: 100%;
+            align-items: stretch;
+        }
+
+        #sidebar {
+            min-width: var(--sidebar-width);
+            max-width: var(--sidebar-width);
+            background: var(--sidebar-bg);
+            color: #fff;
+            transition: all 0.3s;
+            min-height: 100vh;
+            z-index: 999;
+        }
+
+        #sidebar.active {
+            margin-left: calc(-1 * var(--sidebar-width));
+        }
+
+        #sidebar .sidebar-header {
+            padding: 20px;
+            background: rgba(0, 0, 0, 0.1);
+            text-align: center;
+        }
+
+        #sidebar ul.components {
+            padding: 20px 0;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+        }
+
+        #sidebar ul li a {
+            padding: 12px 20px;
+            font-size: 1.1em;
+            display: block;
+            color: rgba(255, 255, 255, 0.8);
+            text-decoration: none;
+            transition: all 0.3s;
+        }
+
+        #sidebar ul li a:hover {
+            color: #fff;
+            background: var(--sidebar-hover);
+        }
+
+        #sidebar ul li.active>a {
+            color: #fff;
+            background: var(--sidebar-hover);
+            border-left: 4px solid #fff;
+        }
+
+        #sidebar ul li a i {
+            margin-right: 10px;
+            width: 20px;
+            text-align: center;
+        }
+
+        /* Content Styles */
+        #content {
+            width: 100%;
+            padding: 0;
+            min-height: 100vh;
+            transition: all 0.3s;
+        }
+
+        .navbar {
+            padding: 15px 10px;
+            background: #fff;
+            border: none;
+            border-radius: 0;
+            margin-bottom: 40px;
+            box-shadow: 1px 1px 3px rgba(0, 0, 0, 0.1);
+        }
+
+        #sidebarCollapse {
+            width: 40px;
+            height: 40px;
+            background: #f5f5f5;
+            cursor: pointer;
+            border: none;
+            border-radius: 5px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            transition: all 0.3s;
+        }
+
+        #sidebarCollapse:hover {
+            background: var(--primary-color);
+            color: #fff;
+        }
+
+        /* Mobile Adjustments */
+        @media (max-width: 768px) {
+            #sidebar {
+                margin-left: calc(-1 * var(--sidebar-width));
+            }
+
+            #sidebar.active {
+                margin-left: 0;
+            }
+
+            #content.active {
+                width: 100%;
+            }
+        }
+
+        /* Utility */
+        .card {
+            border: none;
+            box-shadow: 0 0.15rem 1.75rem 0 rgba(58, 59, 69, 0.15);
+        }
+
+        /* Fix Dropdown Visibility in Sidebar */
+        #sidebar .dropdown-menu {
+            border: none;
+            box-shadow: 0 0.5rem 1rem rgba(0, 0, 0, 0.15);
+        }
+
+        #sidebar .dropdown-item {
+            color: #333 !important;
+            padding: 8px 20px;
+        }
+
+        #sidebar .dropdown-item:hover {
+            background-color: #f8f9fa;
+            color: var(--primary-color) !important;
+        }
+
+        #sidebar .dropdown-divider {
+            border-top: 1px solid #e9ecef;
+        }
+    </style>
+    {% block extra_css %}{% endblock %}
+</head>
+
+<body>
+
+    {% if user.is_authenticated %}
+    <div id="wrapper">
+        <!-- Sidebar -->
+        <nav id="sidebar">
+            <div class="sidebar-header border-bottom border-light">
+                <h3><i class="fas fa-graduation-cap"></i> PMS</h3>
+            </div>
+
+            <div class="user-profile border-bottom border-light p-4 text-center">
+                {% if user.role == 'student' and user.student_profile.profile_pic %}
+                <img src="{{ user.student_profile.profile_pic.url }}" class="rounded-circle mb-3 shadow-sm"
+                    style="width: 80px; height: 80px; object-fit: cover; border: 3px solid rgba(255,255,255,0.2);">
+                {% elif user.role == 'faculty' and user.faculty_profile.profile_pic %}
+                <img src="{{ user.faculty_profile.profile_pic.url }}" class="rounded-circle mb-3 shadow-sm"
+                    style="width: 80px; height: 80px; object-fit: cover; border: 3px solid rgba(255,255,255,0.2);">
+                {% else %}
+                <div class="bg-white rounded-circle d-inline-flex align-items-center justify-content-center mb-3 shadow-sm"
+                    style="width: 80px; height: 80px;">
+                    <i class="fas fa-user-circle fa-4x text-primary"></i>
+                </div>
+                {% endif %}
+
+                <h6 class="mb-1 fw-bold text-white">{{ user.get_full_name|default:user.username }}</h6>
+
+                {% if user.role == 'faculty' or user.role == 'admin' %}
+                <div class="dropdown mt-2">
+                    <button class="btn btn-sm btn-light dropdown-toggle text-uppercase fw-bold" type="button"
+                        id="roleSwitcher" data-bs-toggle="dropdown" aria-expanded="false" style="font-size: 0.7rem;">
+                        View As: {{ request.active_role|title }}
+                    </button>
+                    <ul class="dropdown-menu shadow" aria-labelledby="roleSwitcher">
+                        <li><a class="dropdown-item small" href="{% url 'switch_role' 'guide' %}">Project Guide</a></li>
+                        <li><a class="dropdown-item small" href="{% url 'switch_role' 'committee' %}">Committee
+                                Member</a></li>
+                        <li><a class="dropdown-item small" href="{% url 'switch_role' 'coordinator' %}">Coordinator</a>
+                        </li>
+                        {% if user.role == 'faculty' %}
+                        <li>
+                            <hr class="dropdown-divider">
+                        </li>
+                        <li><a class="dropdown-item small" href="{% url 'switch_role' 'faculty' %}">Default
+                                (Faculty)</a></li>
+                        {% endif %}
+                        {% if user.role == 'admin' %}
+                        <li>
+                            <hr class="dropdown-divider">
+                        </li>
+                        <li><a class="dropdown-item small" href="{% url 'switch_role' 'admin' %}">Default (Admin)</a>
+                        </li>
+                        {% endif %}
+                    </ul>
+                </div>
+                {% else %}
+                <span class="badge bg-light text-primary text-uppercase" style="font-size: 0.75rem;">
+                    Role: {{ request.active_role|title }}
+                </span>
+                {% endif %}
+            </div>
+
+            <ul class="list-unstyled components">
+                <li
+                    class="{% if request.resolver_match.url_name == 'dashboard' or request.resolver_match.url_name == 'coordinator_dashboard' %}active{% endif %}">
+                    <a href="{% url 'dashboard' %}">
+                        <i class="fas fa-home"></i> Home Dashboard
+                    </a>
+                </li>
+
+                {% if request.active_role == 'student' %}
+                <li class="sidebar-section small text-uppercase text-white-50 px-4 mt-4 mb-2">My Project</li>
+                {% if user.student_profile.teams.first %}
+                <li class="{% if request.resolver_match.url_name == 'manage_team' %}active{% endif %}">
+                    <a href="{% url 'manage_team' %}">
+                        <i class="fas fa-users"></i> Manage My Team
+                    </a>
+                </li>
+                {% else %}
+                <li class="{% if request.resolver_match.url_name == 'create_team' %}active{% endif %}">
+                    <a href="{% url 'create_team' %}">
+                        <i class="fas fa-user-plus"></i> Team Formation
+                    </a>
+                </li>
+                <li class="{% if request.resolver_match.url_name == 'team_invitations' %}active{% endif %}">
+                    <a href="{% url 'team_invitations' %}" class="d-flex justify-content-between align-items-center">
+                        <div><i class="fas fa-envelope"></i> Invitations</div>
+                    </a>
+                </li>
+                {% endif %}
+                <li class="{% if request.resolver_match.url_name == 'faculty_list' %}active{% endif %}">
+                    <a href="{% url 'faculty_list' %}">
+                        <i class="fas fa-search"></i> Find a Guide
+                    </a>
+                </li>
+                <li class="{% if request.resolver_match.url_name == 'submit_proposal' %}active{% endif %}">
+                    <a href="{% url 'submit_proposal' %}">
+                        <i class="fas fa-file-signature"></i> Project Proposal
+                    </a>
+                </li>
+                <li class="{% if request.resolver_match.url_name == 'student_review_list' %}active{% endif %}">
+                    <a href="{% url 'student_review_list' %}">
+                        <i class="fas fa-clipboard-list"></i> My Reviews
+                    </a>
+                </li>
+                <li class="{% if request.resolver_match.url_name == 'schedule_review' %}active{% endif %}">
+                    <a href="{% url 'schedule_review' %}">
+                        <i class="fas fa-calendar-alt"></i> Project Schedule
+                    </a>
+                </li>
+                <li class="{% if request.resolver_match.url_name == 'committee_member_list' %}active{% endif %}">
+                    <a href="{% url 'committee_member_list' %}">
+                        <i class="fas fa-users"></i> Committee Panel
+                    </a>
+                </li>
+                {% endif %}
+
+                {% if request.active_role == 'guide' or request.active_role == 'faculty' or request.active_role == 'admin' %}
+                <li class="sidebar-section small text-uppercase text-white-50 px-4 mt-4 mb-2">Guide Actions</li>
+                <li class="{% if request.resolver_match.url_name == 'manage_requests' %}active{% endif %}">
+                    <a href="{% url 'manage_requests' %}" class="d-flex justify-content-between align-items-center">
+                        <div><i class="fas fa-user-check"></i> Guide Requests</div>
+                        {% if user.faculty_profile.pending_requests_count > 0 %}
+                        <span class="badge bg-danger rounded-pill">{{ user.faculty_profile.pending_requests_count
+                            }}</span>
+                        {% endif %}
+                    </a>
+                </li>
+                <li class="{% if request.resolver_match.url_name == 'review_proposals' %}active{% endif %}">
+                    <a href="{% url 'review_proposals' %}" class="d-flex justify-content-between align-items-center">
+                        <div><i class="fas fa-tasks"></i> Review Proposals</div>
+                        {% if user.faculty_profile.pending_proposals_count > 0 %}
+                        <span class="badge bg-success rounded-pill">{{ user.faculty_profile.pending_proposals_count }}</span>
+                        {% endif %}
+                    </a>
+                </li>
+                <li class="{% if request.resolver_match.url_name == 'schedule_review' %}active{% endif %}">
+                    <a href="{% url 'schedule_review' %}">
+                        <i class="fas fa-calendar-day"></i> Review Schedule
+                    </a>
+                </li>
+                <li class="{% if request.resolver_match.url_name == 'faculty_review_list' %}active{% endif %}">
+                    <a href="{% url 'faculty_review_list' %}">
+                        <i class="fas fa-check-double"></i> Evaluate (Guide)
+                    </a>
+                </li>
+                <li class="{% if request.resolver_match.url_name == 'committee_member_list' %}active{% endif %}">
+                    <a href="{% url 'committee_member_list' %}">
+                        <i class="fas fa-users"></i> Department Committee
+                    </a>
+                </li>
+                {% endif %}
+
+                {% if request.active_role == 'committee' or request.active_role == 'admin' %}
+                <li class="sidebar-section small text-uppercase text-white-50 px-4 mt-4 mb-2">Committee Actions</li>
+                <li class="{% if request.resolver_match.url_name == 'faculty_review_list' %}active{% endif %}">
+                    <a href="{% url 'faculty_review_list' %}">
+                        <i class="fas fa-users-cog"></i> Evaluate (Committee)
+                    </a>
+                </li>
+                {% endif %}
+
+                {% if request.active_role == 'coordinator' or request.active_role == 'admin' %}
+                <li class="sidebar-section small text-uppercase text-white-50 px-4 mt-4 mb-2">Coordination</li>
+                <li class="{% if request.resolver_match.url_name == 'coordinator_dashboard' %}active{% endif %}">
+                    <a href="{% url 'coordinator_dashboard' %}">
+                        <i class="fas fa-layer-group"></i> Approved Projects
+                    </a>
+                </li>
+                <li class="{% if request.resolver_match.url_name == 'schedule_review' %}active{% endif %}">
+                    <a href="{% url 'schedule_review' %}">
+                        <i class="fas fa-calendar-alt"></i> Schedule Reviews
+                    </a>
+                </li>
+                <li class="{% if request.resolver_match.url_name == 'manage_criteria' %}active{% endif %}">
+                    <a href="{% url 'manage_criteria' %}">
+                        <i class="fas fa-list-check"></i> Evaluation Criteria
+                    </a>
+                </li>
+                <li class="{% if request.resolver_match.url_name == 'committee_member_list' %}active{% endif %}">
+                    <a href="{% url 'committee_member_list' %}">
+                        <i class="fas fa-users"></i> Batch Committee
+                    </a>
+                </li>
+                {% endif %}
+
+                {% if request.active_role == 'admin' %}
+                <li class="{% if request.resolver_match.url_name == 'setup_hierarchy' %}active{% endif %}">
+                    <a href="{% url 'setup_hierarchy' %}">
+                        <i class="fas fa-sitemap"></i> Setup Hierarchy
+                    </a>
+                </li>
+                {% endif %}
+
+                {% if request.active_role == 'admin' %}
+                <li class="{% if request.resolver_match.url_name == 'manage_assignments' %}active{% endif %}">
+                    <a href="{% url 'manage_assignments' %}">
+                        <i class="fas fa-users-cog"></i> Committee Panels
+                    </a>
+                </li>
+                {% endif %}
+
+                {% if request.active_role != 'student' %}
+                <li class="sidebar-section small text-uppercase text-white-50 px-4 mt-4 mb-2">Reports</li>
+                <li class="{% if request.resolver_match.url_name == 'marks_summary' %}active{% endif %}">
+                    <a href="{% url 'marks_summary' %}">
+                        <i class="fas fa-file-invoice"></i> Marks Summary
+                    </a>
+                </li>
+                {% endif %}
+
+                <li class="sidebar-section small text-uppercase text-white-50 px-4 mt-4 mb-2">Account</li>
+                <li class="{% if 'update' in request.resolver_match.url_name %}active{% endif %}">
+                    <a
+                        href="{% if user.role == 'student' %}{% url 'update_student_profile' %}{% else %}{% url 'update_faculty_profile' %}{% endif %}">
+                        <i class="fas fa-id-card"></i> Profile Info
+                    </a>
+                </li>
+                <li>
+                    <a href="{% url 'logout' %}" class="text-danger-emphasis">
+                        <i class="fas fa-sign-out-alt"></i> Logout
+                    </a>
+                </li>
+            </ul>
+        </nav>
+        {% endif %}
+
+        <!-- Page Content -->
+        <div id="content">
+            <!-- Navbar -->
+            <nav class="navbar navbar-expand-lg navbar-light bg-white sticky-top">
+                <div class="container-fluid">
+                    {% if user.is_authenticated %}
+                    <button type="button" id="sidebarCollapse" class="btn btn-info">
+                        <i class="fas fa-bars"></i>
+                    </button>
+                    {% else %}
+                    <a class="navbar-brand fw-bold text-primary" href="/">
+                        <i class="fas fa-graduation-cap"></i> PMS
+                    </a>
+                    {% endif %}
+
+                    <div class="ms-auto d-flex align-items-center">
+                        {% if user.is_authenticated %}
+                        <span class="me-3 d-none d-md-inline text-muted">
+                            <i class="fas fa-user-circle"></i> {{ user.get_full_name|default:user.username }}
+                            (Role:{{user.role|title }})
+                        </span>
+                        <a href="{% url 'logout' %}" class="btn btn-outline-danger btn-sm">
+                            <i class="fas fa-sign-out-alt"></i> Logout
+                        </a>
+                        {% else %}
+                        <a class="nav-link me-3" href="{% url 'login' %}">Login</a>
+                        <a class="btn btn-primary btn-sm" href="{% url 'register' %}">Register</a>
+                        {% endif %}
+                    </div>
+                </div>
+            </nav>
+
+            <div class="container-fluid px-4">
+                {% if messages %}
+                {% for message in messages %}
+                <div class="alert alert-{{ message.tags }} alert-dismissible fade show shadow-sm" role="alert">
+                    <i
+                        class="fas {% if message.tags == 'success' %}fa-check-circle{% elif message.tags == 'danger' %}fa-exclamation-circle{% else %}fa-info-circle{% endif %} me-2"></i>
+                    {{ message }}
+                    <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+                </div>
+                {% endfor %}
+                {% endif %}
+
+                {% block content %}{% endblock %}
+            </div>
+        </div>
+
+        {% if user.is_authenticated %}
+    </div>
+    {% endif %}
+
+    <!-- Bootstrap 5 JS -->
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+    <script>
+        document.addEventListener('DOMContentLoaded', function () {
+            const sidebar = document.getElementById('sidebar');
+            const content = document.getElementById('content');
+            const collapseBtn = document.getElementById('sidebarCollapse');
+
+            if (collapseBtn) {
+                collapseBtn.addEventListener('click', function () {
+                    sidebar.classList.toggle('active');
+                    content.classList.toggle('active');
+                });
+            }
+        });
+    </script>
+    {% block extra_js %}{% endblock %}
+</body>
+
+</html>

@@ -1,0 +1,123 @@
+{% extends 'base.html' %}
+
+{% block title %}Master Marks Sheet - {{ phase.title }} | PMS{% endblock %}
+
+{% block content %}
+<div class="row mb-4">
+    <div class="col-12">
+        <div class="d-flex justify-content-between align-items-center">
+            <div>
+                <h4 class="text-primary"><i class="fas fa-table"></i> Master Marks Sheet</h4>
+                <div class="text-muted">Phase: <strong>{{ phase.title }}</strong></div>
+            </div>
+            <a href="{% url 'dashboard' %}" class="btn btn-outline-secondary">
+                <i class="fas fa-arrow-left"></i> Back
+            </a>
+        </div>
+    </div>
+</div>
+
+<div class="card shadow-sm border-0">
+    <div class="card-body p-0">
+        <div class="table-responsive">
+            <table class="table table-bordered table-hover mb-0" id="marksTable">
+                <thead class="bg-light">
+                    <tr>
+                        <th rowspan="2" class="align-middle">Team / Project</th>
+                        <th rowspan="2" class="align-middle">Roll No</th>
+                        <th rowspan="2" class="align-middle">Student Name</th>
+                        <th colspan="3" class="text-center">Marks Breakdown (Weighted)</th>
+                        <th rowspan="2" class="align-middle text-center bg-light">Final Total</th>
+                    </tr>
+                    <tr>
+                        <th class="text-center small">Guide ({{ phase.guide_weightage }}%)</th>
+                        <th class="text-center small">Committee ({{ phase.committee_weightage }}%)</th>
+                        <th class="text-center small">Details</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for item in master_data %}
+                    <tr>
+                        <td class="align-middle">
+                            <div class="fw-bold">{{ item.team }}</div>
+                            <div class="text-muted small text-truncate" style="max-width: 200px;"
+                                title="{{ item.project }}">{{ item.project }}</div>
+                        </td>
+                        <td class="align-middle font-monospace text-muted">
+                            {{ item.reg_no }}
+                        </td>
+                        <td class="align-middle fw-bold">
+                            {{ item.student }}
+                        </td>
+                        <td class="align-middle text-center fw-bold text-success">
+                            {{ item.guide_score }}
+                        </td>
+                        <td class="align-middle text-center fw-bold text-info">
+                            {{ item.committee_total }}
+                        </td>
+                        <td class="align-middle">
+                            <ul class="list-unstyled mb-0 small">
+                                {% for detail in item.split_details %}
+                                <li class="d-flex justify-content-between border-bottom py-1">
+                                    <span class="text-muted">
+                                        {{ detail.name }}
+                                        <span class="text-dark fw-normal opacity-75 ms-1"
+                                            style="font-size: 0.75rem;">({{ detail.weight }}%)</span>:
+                                    </span>
+                                    <span class="fw-bold ms-2">{{ detail.score }}</span>
+                                </li>
+                                {% empty %}
+                                <li class="text-muted fst-italic">No evaluation details available</li>
+                                {% endfor %}
+                            </ul>
+                        </td>
+                        <td class="align-middle text-center fs-5 fw-bold text-primary bg-light">
+                            {{ item.final_total }}
+                        </td>
+                    </tr>
+                    {% empty %}
+                    <tr>
+                        <td colspan="7" class="text-center py-5 text-muted">No entries found for this phase.</td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+    <div class="card-footer bg-light d-flex gap-2">
+        <a href="{% url 'export_marks_csv' phase.id %}" class="btn btn-sm btn-success">
+            <i class="fas fa-file-csv"></i> Export as CSV
+        </a>
+        <a href="{% url 'export_marks_pdf' phase.id %}" class="btn btn-sm btn-danger">
+            <i class="fas fa-file-pdf"></i> Export as PDF
+        </a>
+        <button class="btn btn-sm btn-primary ms-auto" onclick="exportTableToCSV('marks_sheet.csv')">
+            <i class="fas fa-download"></i> Download Table
+        </button>
+    </div>
+</div>
+
+<script>
+    function exportTableToCSV(filename) {
+        var csv = [];
+        var rows = document.querySelectorAll("table tr");
+
+        for (var i = 0; i < rows.length; i++) {
+            var row = [], cols = rows[i].querySelectorAll("td, th");
+
+            for (var j = 0; j < cols.length; j++)
+                row.push('"' + cols[j].innerText.replace(/(\r\n|\n|\r)/gm, " ").trim() + '"');
+
+            csv.push(row.join(","));
+        }
+
+        var csvFile = new Blob([csv.join("\n")], { type: "text/csv" });
+        var downloadLink = document.createElement("a");
+        downloadLink.download = filename;
+        downloadLink.href = window.URL.createObjectURL(csvFile);
+        downloadLink.style.display = "none";
+        document.body.appendChild(downloadLink);
+        downloadLink.click();
+    }
+</script>
+{% endblock %}

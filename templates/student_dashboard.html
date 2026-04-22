@@ -1,0 +1,117 @@
+{% extends 'base.html' %}
+{% block title %}Student Dashboard | PMS{% endblock %}
+
+{% block content %}
+<div class="container-fluid">
+    <div class="row">
+        <!-- Main Content Area -->
+        <div class="col-12">
+            <!-- Project Status / Details Card -->
+            {% if user.student_profile.teams.first.project %}
+            {% with project=user.student_profile.teams.first.project %}
+            <div class="card shadow mb-4">
+                <div class="card-header bg-white d-flex justify-content-between align-items-center">
+                    <h5 class="text-primary mb-0"><i class="fas fa-project-diagram"></i> My Project Status</h5>
+                    <span
+                        class="badge bg-{% if project.status == 'approved' %}success{% elif project.status == 'rejected' %}danger{% else %}warning{% endif %}">
+                        {{ project.get_status_display }}
+                    </span>
+                </div>
+                <div class="card-body">
+                    <div class="d-flex justify-content-between align-items-center mb-3">
+                        <h4 class="card-title mb-0">{{ project.title }}</h4>
+                        <small class="text-muted"><i class="fas fa-clock"></i> Submitted:
+                            {{project.submission_date|date:"M d, Y H:i" }}</small>
+                    </div>
+                    <h6 class="text-muted mb-3">{{ project.domain }}</h6>
+
+                    {% if project.approval_date %}
+                    <div class="alert alert-success py-2">
+                        <small><i class="fas fa-check-circle"></i> Approved on: {{ project.approval_date|date:"M d, Y
+                            H:i" }}</small>
+                    </div>
+                    {% endif %}
+
+                    <div class="bg-light p-3 rounded mb-3">
+                        <strong>Problem Statement:</strong>
+                        <div class="mt-2 text-dark">
+                            {% if project.description %}
+                            {{ project.description|linebreaks }}
+                            {% else %}
+                            <span class="text-muted fst-italic">No problem statement submitted yet.</span>
+                            {% endif %}
+                        </div>
+                    </div>
+
+                    {% if project.ppt_file %}
+                    <a href="{{ project.ppt_file.url }}" class="btn btn-sm btn-outline-info" target="_blank">
+                        <i class="fas fa-download"></i> View Presentation
+                    </a>
+                    {% endif %}
+                </div>
+            </div>
+            {% endwith %}
+            {% endif %}
+
+            {% if not user.student_profile.teams.first.project %}
+            <div class="row">
+                <!-- Team Section -->
+                <div class="col-md-6 mb-4">
+                    <div class="card shadow h-100">
+                        <div class="card-header bg-white">
+                            <h5 class="text-primary mb-0"><i class="fas fa-users"></i> Team Management</h5>
+                        </div>
+                        <div class="card-body">
+                            {% if user.student_profile.teams.first %}
+                            <p>You are a member of <strong>{{ user.student_profile.teams.first.name }}</strong>.</p>
+                            <a href="{% url 'manage_team' %}" class="btn btn-primary btn-sm">
+                                <i class="fas fa-tasks"></i> Manage My Team
+                            </a>
+                            {% else %}
+                            <p class="text-muted">You are not in a team yet.</p>
+                            <div class="d-grid gap-2">
+                                {% if user.student_profile.program == 'UG' %}
+                                <a href="{% url 'create_team' %}" class="btn btn-success btn-sm">
+                                    <i class="fas fa-plus-circle"></i> Create a New Team
+                                </a>
+                                {% else %}
+                                <div class="alert alert-info py-2 mb-2">
+                                    <small><i class="fas fa-info-circle"></i> Team creation is disabled for PG
+                                        students.</small>
+                                </div>
+                                <button class="btn btn-success btn-sm" disabled>
+                                    <i class="fas fa-plus-circle"></i> Create a New Team
+                                </button>
+                                {% endif %}
+                                <a href="{% url 'team_invitations' %}" class="btn btn-info btn-sm">
+                                    <i class="fas fa-envelope"></i> Check Invitations
+                                </a>
+                            </div>
+                            {% endif %}
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Info Section -->
+                <div class="col-md-6 mb-4">
+                    <div class="card shadow h-100">
+                        <div class="card-header bg-white">
+                            <h5 class="text-primary mb-0"><i class="fas fa-info-circle"></i> Getting Started</h5>
+                        </div>
+                        <div class="card-body">
+                            <ol class="small text-muted mb-0">
+                                {% if user.student_profile.program == 'UG' %}
+                                <li><strong>Form a Team:</strong> Create a team or join one (3-4 members).</li>
+                                {% endif %}
+                                <li><strong>Find a Guide:</strong> Request a faculty member to guide your project.</li>
+                                <li><strong>Submit Proposal:</strong> Submit your problem statement for approval.</li>
+                            </ol>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            {% endif %}
+        </div>
+    </div>
+</div>
+{% endblock %}

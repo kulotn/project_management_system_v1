@@ -1,0 +1,32 @@
+{% extends 'base.html' %}
+
+{% block content %}
+<div class="p-5 mb-4 bg-light rounded-3 text-center">
+    <div class="container-fluid py-5">
+        <h1 class="display-5 fw-bold text-primary">Student Project Review System</h1>
+        <p class="col-md-8 fs-4 mx-auto">Manage your Final Year Projects efficiently. Streamlined workflow for Students,
+            Faculty, and Coordinators.</p>
+        <div class="d-grid gap-2 d-sm-flex justify-content-sm-center">
+            <a href="{% url 'login' %}" class="btn btn-primary btn-lg px-4 gap-3">Login</a>
+            <a href="{% url 'register' %}" class="btn btn-outline-secondary btn-lg px-4">Register</a>
+        </div>
+    </div>
+</div>
+
+<div class="row align-items-md-stretch">
+    <div class="col-md-6">
+        <div class="h-100 p-5 text-white bg-dark rounded-3">
+            <h2>For Students</h2>
+            <p>Form teams, select guides, submit problem statements, and track your review progress.</p>
+            <a href="{% url 'register' %}" class="btn btn-outline-light" type="button">Get Started</a>
+        </div>
+    </div>
+    <div class="col-md-6">
+        <div class="h-100 p-5 bg-light border rounded-3">
+            <h2>For Faculty</h2>
+            <p>Manage project requests, track student progress, and grade reviews efficiently.</p>
+            <a href="{% url 'login' %}" class="btn btn-outline-dark" type="button">Faculty Login</a>
+        </div>
+    </div>
+</div>
+{% endblock %}

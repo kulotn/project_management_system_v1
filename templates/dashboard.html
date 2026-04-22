@@ -1,0 +1,47 @@
+{% extends 'base.html' %}
+
+{% block content %}
+<div class="row">
+    <!-- Main Content Area -->
+    <div class="col-12">
+        <div class="card shadow">
+            <div class="card-header bg-white">
+                <h4 class="text-primary">Dashboard</h4>
+            </div>
+            <div class="card-body">
+                <div class="alert alert-success">
+                    Welcome to the Project Management System!
+                </div>
+
+                <h5 class="mt-4">Upcoming Actions</h5>
+                <div class="list-group">
+                    {% if user.role == 'student' %}
+                    <a href="#"
+                        class="list-group-item list-group-item-action d-flex justify-content-between align-items-center">
+                        Form or Join a Team
+                        <span class="badge bg-warning rounded-pill">Pending</span>
+                    </a>
+                    <a href="#" class="list-group-item list-group-item-action">Search for Guides</a>
+                    {% elif user.role == 'faculty' %}
+                    <a href="{% url 'manage_requests' %}"
+                        class="list-group-item list-group-item-action d-flex justify-content-between align-items-center">
+                        Review Guide Requests
+                        {% if user.faculty_profile.guide_requests.count > 0 %}
+                        <span class="badge bg-danger rounded-pill">{{ user.faculty_profile.guide_requests.count}}</span>
+                        {% endif %}
+                    </a>
+                    <a href="{% url 'faculty_review_list' %}" class="list-group-item list-group-item-action">
+                        <i class="fas fa-check-double text-primary"></i> Evaluate Reviews
+                    </a>
+                    <a href="#" class="list-group-item list-group-item-action">Update Expertise</a>
+                    {% elif request.active_role == 'coordinator' or request.active_role == 'committee' %}
+                    <a href="{% url 'faculty_review_list' %}" class="list-group-item list-group-item-action">
+                        <i class="fas fa-check-double text-primary"></i> Evaluate Reviews
+                    </a>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

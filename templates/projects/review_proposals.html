@@ -1,0 +1,89 @@
+{% extends 'base.html' %}
+{% block title %}Review Proposals | PMS{% endblock %}
+
+{% block content %}
+<h2 class="mb-4">Review Project Proposals</h2>
+
+<div class="card shadow">
+    <div class="card-body">
+        {% for project in projects %}
+        <div
+            class="card mb-3 border-start border-5 {% if project.status == 'approved' %}border-success{% elif project.status == 'rejected' %}border-danger{% else %}border-warning{% endif %}">
+            <div class="card-body">
+                <div class="d-flex justify-content-between align-items-start">
+                    <div>
+                        <h4 class="card-title">{{ project.title }}</h4>
+                        <h6 class="card-subtitle mb-2 text-muted">
+                            {{ project.team.name }} ({{ project.domain }})
+                            <br>
+                            <small class="fw-normal">
+                                <i class="fas fa-history"></i> Submitted: {{ project.submission_date|date:"M d, Y H:i"}}
+                            </small>
+                        </h6>
+                    </div>
+                    <div class="text-end">
+                        <span
+                            class="badge bg-{% if project.status == 'approved' %}success{% elif project.status == 'rejected' %}danger{% else %}warning{% endif %} fs-6 mb-2">
+                            {{ project.get_status_display }}
+                        </span>
+                        <br>
+                        <a href="{% url 'project_discussion' project.id %}" class="btn btn-sm btn-outline-primary">
+                            <i class="fas fa-comments"></i> Discussion
+                        </a>
+                    </div>
+                </div>
+
+                <div class="mt-3">
+                    <h6 class="fw-bold"><i class="fas fa-align-left"></i> Problem Statement:</h6>
+                    <div class="bg-light p-3 rounded">
+                        {% if project.description %}
+                        {{ project.description|linebreaks }}
+                        {% else %}
+                        <span class="text-muted fst-italic">No problem statement submitted yet.</span>
+                        {% endif %}
+                    </div>
+                </div>
+
+                {% if project.ppt_file %}
+                <a href="{{ project.ppt_file.url }}" class="btn btn-sm btn-info text-white mb-3" target="_blank">
+                    <i class="fas fa-file-download"></i> Download Presentation
+                </a>
+                {% endif %}
+
+                {% if project.guide_remarks %}
+                <div class="alert alert-secondary mt-2">
+                    <strong><i class="fas fa-comment"></i> Guide Remarks:</strong><br>
+                    {{ project.guide_remarks|linebreaks }}
+                </div>
+                {% endif %}
+
+                {% if project.status == 'pending' %}
+                <div class="mt-3 border-top pt-3">
+                    <form method="post" action="">
+                        {% csrf_token %}
+                        <div class="mb-2">
+                            <label class="form-label fw-bold">Add Comments / Remarks:</label>
+                            <textarea name="remarks" class="form-control" rows="2"
+                                placeholder="Enter feedback for students..."></textarea>
+                        </div>
+                        <div class="d-flex">
+                            <button type="submit" formaction="{% url 'approve_proposal' project.id 'approve' %}"
+                                class="btn btn-success me-2" onclick="return confirm('Approve this proposal?')">
+                                <i class="fas fa-check"></i> Approve
+                            </button>
+                            <button type="submit" formaction="{% url 'approve_proposal' project.id 'reject' %}"
+                                class="btn btn-danger" onclick="return confirm('Reject this proposal?')">
+                                <i class="fas fa-times"></i> Reject
+                            </button>
+                        </div>
+                    </form>
+                </div>
+                {% endif %}
+            </div>
+        </div>
+        {% empty %}
+        <p class="text-center text-muted my-4">No projects under your guidance yet.</p>
+        {% endfor %}
+    </div>
+</div>
+{% endblock %}

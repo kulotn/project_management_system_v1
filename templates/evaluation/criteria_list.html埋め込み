@@ -1,0 +1,117 @@
+{% extends 'base.html' %}
+{% block title %}Evaluation Criteria | PMS{% endblock %}
+
+{% block content %}
+<div class="row">
+    <div class="col-md-4">
+        <div class="card shadow border-0">
+            <div class="card-header bg-primary text-white">
+                <h5 class="mb-0"><i class="fas fa-plus-circle"></i> Add New Criterion</h5>
+            </div>
+            <div class="card-body">
+                <form method="post">
+                    {% csrf_token %}
+                    <div class="mb-3">
+                        <label class="form-label small fw-bold">Review Phase</label>
+                        <select name="phase" class="form-select shadow-sm" required>
+                            <option value="" selected disabled>Select Phase...</option>
+                            {% for phase in phases %}
+                            <option value="{{ phase.id }}">{{ phase.title }}</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label small fw-bold">Criterion Name</label>
+                        <input type="text" name="name" class="form-control" placeholder="e.g. Presentation Skills" required>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label small fw-bold">Maximum Marks</label>
+                        <input type="number" name="max_marks" class="form-control" placeholder="e.g. 10" required>
+                    </div>
+                    <button type="submit" class="btn btn-primary w-100 shadow-sm">Add Criterion</button>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-md-8">
+        <div class="card shadow border-0">
+            <div class="card-header bg-white">
+                <h5 class="mb-0 text-primary fw-bold"><i class="fas fa-list-ul"></i> Existing Criteria (Grouping by Phase)</h5>
+            </div>
+            <div class="card-body p-0">
+                <div class="table-responsive">
+                    <table class="table table-hover mb-0">
+                        <thead class="bg-light small text-uppercase text-muted fw-bold">
+                            <tr>
+                                <th class="ps-4">Phase</th>
+                                <th>Criterion</th>
+                                <th class="text-center">Max Marks</th>
+                                <th class="text-center">Action</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for criterion in criteria_list %}
+                            <tr>
+                                <td class="ps-4 font-monospace small">{{ criterion.phase.title }}</td>
+                                <td>{{ criterion.name }}</td>
+                                <td class="text-center fw-bold text-primary">{{ criterion.max_marks }}</td>
+                                <td class="text-center">
+                                    <button class="btn btn-sm btn-outline-primary" data-bs-toggle="modal" data-bs-target="#editCriteriaModal{{ criterion.id }}">
+                                        <i class="fas fa-edit"></i>
+                                    </button>
+                                    <a href="{% url 'delete_criteria' criterion.id %}" class="btn btn-sm btn-outline-danger" onclick="return confirm('Are you sure you want to delete this criterion?')">
+                                        <i class="fas fa-trash"></i>
+                                    </a>
+                                </td>
+                            </tr>
+
+                            <!-- Edit Criteria Modal -->
+                            <div class="modal fade" id="editCriteriaModal{{ criterion.id }}" tabindex="-1">
+                                <div class="modal-dialog">
+                                    <div class="modal-content">
+                                        <div class="modal-header">
+                                            <h5 class="modal-title">Edit Criterion</h5>
+                                            <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                                        </div>
+                                        <form method="post" action="{% url 'edit_criteria' criterion.id %}">
+                                            {% csrf_token %}
+                                            <div class="modal-body text-start">
+                                                <div class="mb-3">
+                                                    <label class="form-label small fw-bold">Phase</label>
+                                                    <select name="phase" class="form-select" required>
+                                                        {% for phase in phases %}
+                                                        <option value="{{ phase.id }}" {% if phase.id == criterion.phase.id %}selected{% endif %}>{{ phase.title }}</option>
+                                                        {% endfor %}
+                                                    </select>
+                                                </div>
+                                                <div class="mb-3">
+                                                    <label class="form-label small fw-bold">Criterion Name</label>
+                                                    <input type="text" name="name" class="form-control" value="{{ criterion.name }}" required>
+                                                </div>
+                                                <div class="mb-3">
+                                                    <label class="form-label small fw-bold">Max Marks</label>
+                                                    <input type="number" name="max_marks" class="form-control" value="{{ criterion.max_marks }}" required>
+                                                </div>
+                                            </div>
+                                            <div class="modal-footer">
+                                                <button type="button" class="btn btn-light shadow-none" data-bs-dismiss="modal">Close</button>
+                                                <button type="submit" class="btn btn-primary">Save Changes</button>
+                                            </div>
+                                        </form>
+                                    </div>
+                                </div>
+                            </div>
+                            {% empty %}
+                            <tr>
+                                <td colspan="4" class="text-center py-5 text-muted">No criteria defined yet.</td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

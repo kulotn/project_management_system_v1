@@ -1,0 +1,33 @@
+{% extends 'base.html' %}
+{% block title %}Guide Requests | PMS{% endblock %}
+
+{% block content %}
+<h2 class="mb-4">Pending Guide Requests</h2>
+
+<div class="card shadow">
+    <div class="card-body">
+        <div class="list-group">
+            {% for req in requests %}
+            <div class="list-group-item d-flex justify-content-between align-items-center">
+                <div>
+                    <h5>{{ req.team.name }}</h5>
+                    <p class="mb-1 text-muted">
+                        Members:
+                        {% for m in req.team.members.all %}
+                        {{ m.user.username }},
+                        {% endfor %}
+                    </p>
+                    <small>Program: {{ req.team.program }} | Batch: {{ req.team.batch }}</small>
+                </div>
+                <div>
+                    <a href="{% url 'respond_request' req.id 'accept' %}" class="btn btn-success btn-sm me-2">Accept</a>
+                    <a href="{% url 'respond_request' req.id 'reject' %}" class="btn btn-danger btn-sm">Reject</a>
+                </div>
+            </div>
+            {% empty %}
+            <p class="text-center my-4">No pending requests.</p>
+            {% endfor %}
+        </div>
+    </div>
+</div>
+{% endblock %}

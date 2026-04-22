@@ -1,0 +1,148 @@
+{% extends 'base.html' %}
+{% block title %}
+{% if is_editable %}
+Submit Proposal
+{% else %}
+View Proposal
+{% endif %}
+| PMS
+{% endblock %}
+
+{% block content %}
+<div class="row justify-content-center">
+    <div class="col-md-8">
+        <div class="card shadow">
+            <div class="card-header bg-white d-flex justify-content-between align-items-center">
+                <h4 class="mb-0 text-primary">
+                    <i class="fas fa-file-alt"></i>
+                    {% if is_editable %}
+                    Submit / Edit Problem Statement
+                    {% else %}
+                    Project Proposal Details
+                    {% endif %}
+                </h4>
+                <span
+                    class="badge bg-{% if project.status == 'approved' %}success{% elif project.status == 'rejected' %}danger{% else %}warning{% endif %} fs-6">
+                    {{ project.get_status_display }}
+                </span>
+            </div>
+            <div class="card-body">
+
+                {% if not is_editable %}
+                <!-- READ ONLY VIEW -->
+                <div class="alert alert-info border-info">
+                    <div class="d-flex">
+                        <i class="fas fa-lock fa-2x me-3 text-info"></i>
+                        <div>
+                            <h6 class="fw-bold">Editing is Locked</h6>
+                            {% if project.status == 'approved' %}
+                            <p class="mb-0">This proposal has been <strong>Approved</strong>. No further edits are
+                                allowed.</p>
+                            {% else %}
+                            <p class="mb-0">Your proposal is currently <strong>Pending Review</strong>. Editing is
+                                disabled until the guide reviews it. <br>
+                                If changes are required, the guide will <strong>Reject</strong> it, unlocking this form
+                                for you.</p>
+                            {% endif %}
+                        </div>
+                    </div>
+                </div>
+
+                <div class="mb-3">
+                    <label class="fw-bold text-muted">Project Title:</label>
+                    <h5 class="text-dark">{{ project.title }}</h5>
+                </div>
+
+                <div class="mb-3">
+                    <label class="fw-bold text-muted">Domain:</label>
+                    <p>{{ project.domain }}</p>
+                </div>
+
+                <div class="mb-3">
+                    <label class="fw-bold text-muted">Problem Statement:</label>
+                    <div class="bg-light p-3 rounded border">
+                        {{ project.description|linebreaks }}
+                    </div>
+                </div>
+
+                <div class="mb-4">
+                    <label class="fw-bold text-muted">Presentation:</label>
+                    {% if project.ppt_file %}
+                    <a href="{{ project.ppt_file.url }}" class="btn btn-outline-info btn-sm ms-2" target="_blank">
+                        <i class="fas fa-download"></i> Download File
+                    </a>
+                    {% else %}
+                    <span class="text-muted ms-2">No file uploaded.</span>
+                    {% endif %}
+                </div>
+
+                <hr>
+                <div class="row text-center text-muted small">
+                    <div class="col-6">
+                        <i class="fas fa-clock"></i> <strong>Submitted:</strong><br>
+                        {{ project.submission_date|date:"M d, Y H:i" }}
+                    </div>
+                    <div class="col-6">
+                        <i class="fas fa-check-circle"></i> <strong>Status Date:</strong><br>
+                        {% if project.approval_date %}
+                        {{ project.approval_date|date:"M d, Y H:i" }}
+                        {% else %}
+                        -
+                        {% endif %}
+                    </div>
+                </div>
+
+                <div class="d-grid mt-4">
+                    <a href="{% url 'dashboard' %}" class="btn btn-secondary">Back to Dashboard</a>
+                </div>
+
+                {% else %}
+                <!-- EDIT FORM VIEW -->
+                {% if project.guide_remarks %}
+                <div class="alert alert-warning border-warning">
+                    <div class="d-flex">
+                        <i class="fas fa-exclamation-triangle fa-2x me-3 text-warning"></i>
+                        <div>
+                            <h6 class="fw-bold">Action Required: Proposal Rejected</h6>
+                            <p class="mb-1"><strong>Guide Remarks:</strong></p>
+                            <p class="mb-0 fst-italic">"{{ project.guide_remarks }}"</p>
+                        </div>
+                    </div>
+                </div>
+                {% endif %}
+
+                <form method="post" enctype="multipart/form-data">
+                    {% csrf_token %}
+
+                    {% for field in form %}
+                    <div class="mb-3">
+                        <label class="form-label fw-bold">{{ field.label }}</label>
+                        {{ field }}
+                        {% if field.help_text %}
+                        <div class="form-text">{{ field.help_text }}</div>
+                        {% endif %}
+                        {% for error in field.errors %}
+                        <div class="text-danger small">{{ error }}</div>
+                        {% endfor %}
+                    </div>
+                    {% endfor %}
+
+                    <div class="d-grid gap-2">
+                        <button type="submit" class="btn btn-primary btn-lg">
+                            <i class="fas fa-paper-plane"></i>
+                            {% if project.status == 'rejected' %}
+                            Resubmit
+                            {% else %}
+                            Submit
+                            {% endif %}
+                            Proposal
+                        </button>
+                        <a href="{% url 'dashboard' %}" class="btn btn-light">Cancel</a>
+                    </div>
+                </form>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
